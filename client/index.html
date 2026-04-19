@@ -3,53 +3,460 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MSME Sahayak - Your Digital Munshi</title>
+    <title>MSME Sahayak — Your Digital Munshi</title>
+    <meta name="description" content="MSME Sahayak: AI-powered business finance management for Indian MSMEs. Track transactions, payroll compliance, loan eligibility, and government schemes.">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-        .brand-gradient-text { background: -webkit-linear-gradient(45deg, #3b82f6, #1d4ed8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .page { display: none; }
-        .page.active { display: block; animation: fadeIn 0.5s ease-in-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .auth-card { perspective: 1000px; }
-        .auth-card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; }
-        .auth-card.is-flipped .auth-card-inner { transform: rotateY(180deg); }
-        .auth-card-front, .auth-card-back { position: absolute; width: 100%; height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
-        .auth-card-back { transform: rotateY(180deg); }
-        .spinner { border: 2px solid #f3f3f3; border-top: 2px solid #3498db; border-radius: 50%; width: 16px; height: 16px; animation: spin 1s linear infinite; }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: rgba(17, 24, 39, 0.7);
+            --bg-glass: rgba(255, 255, 255, 0.03);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-primary: #6366f1;
+            --accent-secondary: #8b5cf6;
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow: hidden;
+        }
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes slideInLeft { from { transform: translateX(-20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes float { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
+        @keyframes pulse-glow { 0%,100% { box-shadow: 0 0 20px var(--accent-glow); } 50% { box-shadow: 0 0 40px var(--accent-glow), 0 0 60px rgba(139,92,246,0.15); } }
+        @keyframes gradient-shift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .skeleton { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
-        .nav-link.active { background-color: #eff6ff; color: #2563eb; font-weight: 600; }
-        .modal-overlay { animation: fadeIn 0.3s ease-in-out; }
-        .modal-content { animation: slideUp 0.3s ease-in-out; }
-        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-        .prose h3 { font-size: 1.25rem; font-weight: bold; margin-top: 1rem; margin-bottom: 0.5rem; }
-        .prose ul { list-style-position: inside; }
-        .prose li { margin-left: 1rem; }
+        @keyframes blob {
+            0%,100% { transform: translate(0,0) scale(1); }
+            33% { transform: translate(30px,-50px) scale(1.1); }
+            66% { transform: translate(-20px,20px) scale(0.9); }
+        }
+
+        .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        .animate-slide-up { animation: slideUp 0.4s ease-out forwards; }
+        .animate-slide-left { animation: slideInLeft 0.4s ease-out forwards; }
+
+        .stagger-1 { animation-delay: 0.05s; opacity: 0; }
+        .stagger-2 { animation-delay: 0.1s; opacity: 0; }
+        .stagger-3 { animation-delay: 0.15s; opacity: 0; }
+        .stagger-4 { animation-delay: 0.2s; opacity: 0; }
+        .stagger-5 { animation-delay: 0.25s; opacity: 0; }
+
+        /* Glass Card */
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card:hover {
+            border-color: rgba(99,102,241,0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        /* Gradient Text */
+        .gradient-text {
+            background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899);
+            background-size: 200% 200%;
+            animation: gradient-shift 4s ease infinite;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+            transition: left 0.5s ease;
+        }
+        .btn-primary:hover::before { left: 100%; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px var(--accent-glow); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-primary);
+            border: 1px solid var(--border-glass);
+            padding: 10px 24px;
+            border-radius: 12px;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-secondary:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.15); }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-danger:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(239,68,68,0.3); }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-success:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(16,185,129,0.3); }
+
+        /* Input Styles */
+        .input-field {
+            width: 100%;
+            padding: 10px 14px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-glass);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+        .input-field:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+            background: rgba(255,255,255,0.07);
+        }
+        .input-field::placeholder { color: var(--text-muted); }
+        select.input-field { cursor: pointer; }
+        select.input-field option { background: #1e293b; color: var(--text-primary); }
+        textarea.input-field { resize: vertical; min-height: 80px; }
+
+        /* Sidebar */
+        .sidebar {
+            background: linear-gradient(180deg, rgba(17,24,39,0.95), rgba(10,14,26,0.98));
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border-glass);
+        }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            margin: 2px 12px;
+            border-radius: 12px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.25s ease;
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
+        }
+        .nav-link:hover {
+            color: var(--text-primary);
+            background: rgba(255,255,255,0.05);
+        }
+        .nav-link.active {
+            color: white;
+            background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(139,92,246,0.15));
+            border: 1px solid rgba(99,102,241,0.25);
+            font-weight: 600;
+        }
+        .nav-link.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 3px;
+            height: 60%;
+            background: linear-gradient(180deg, #6366f1, #a855f7);
+            border-radius: 0 4px 4px 0;
+        }
+
+        /* Spinner */
+        .spinner {
+            border: 2px solid rgba(255,255,255,0.15);
+            border-top: 2px solid white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            animation: spin 0.8s linear infinite;
+        }
+        .spinner-lg { width: 40px; height: 40px; border-width: 3px; }
+
+        /* Skeleton */
+        .skeleton {
+            background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.03) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 8px;
+        }
+
+        /* Stat Cards */
+        .stat-card {
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            border-radius: 16px 16px 0 0;
+        }
+        .stat-card.income::before { background: linear-gradient(90deg, #10b981, #34d399); }
+        .stat-card.expense::before { background: linear-gradient(90deg, #ef4444, #f87171); }
+        .stat-card.balance::before { background: linear-gradient(90deg, #6366f1, #a855f7); }
+        .stat-card.total::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+
+        .stat-icon {
+            width: 48px; height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Table */
+        .data-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .data-table thead th {
+            padding: 12px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-glass);
+            text-align: left;
+        }
+        .data-table tbody tr {
+            transition: background 0.2s ease;
+        }
+        .data-table tbody tr:hover {
+            background: rgba(255,255,255,0.03);
+        }
+        .data-table tbody td {
+            padding: 14px 16px;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            color: var(--text-secondary);
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-income { background: rgba(16,185,129,0.15); color: #34d399; }
+        .badge-expense { background: rgba(239,68,68,0.15); color: #f87171; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            animation: fadeIn 0.2s ease-out;
+        }
+        .modal-content {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 480px;
+            animation: slideUp 0.3s ease-out;
+            overflow: hidden;
+        }
+
+        /* Prose for AI markdown */
+        .prose { color: var(--text-secondary); line-height: 1.7; }
+        .prose h3 { font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin-top: 1.2rem; margin-bottom: 0.5rem; }
+        .prose p { margin-bottom: 0.8rem; }
+        .prose strong { color: var(--text-primary); font-weight: 600; }
+        .prose ul { list-style: disc; padding-left: 1.5rem; margin-bottom: 0.8rem; }
+        .prose li { margin-bottom: 0.3rem; }
+        .prose hr { border-color: var(--border-glass); margin: 1rem 0; }
+
+        /* Auth Background */
+        .auth-bg {
+            position: relative;
+            overflow: hidden;
+        }
+        .auth-bg .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            animation: blob 7s infinite;
+        }
+        .auth-bg .blob-1 { width: 400px; height: 400px; background: #6366f1; top: -100px; right: -100px; }
+        .auth-bg .blob-2 { width: 350px; height: 350px; background: #a855f7; bottom: -80px; left: -80px; animation-delay: 2s; }
+        .auth-bg .blob-3 { width: 250px; height: 250px; background: #ec4899; top: 40%; left: 40%; animation-delay: 4s; }
+
+        .auth-card {
+            perspective: 1200px;
+        }
+        .auth-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .auth-card.is-flipped .auth-card-inner { transform: rotateY(180deg); }
+        .auth-card-front, .auth-card-back {
+            position: absolute; width: 100%; height: 100%;
+            -webkit-backface-visibility: hidden; backface-visibility: hidden;
+        }
+        .auth-card-back { transform: rotateY(180deg); }
+
+        /* Notification */
+        .notification {
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-glass);
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .notification.show { transform: translateX(0); }
+
+        /* Page transitions */
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.4s ease-out; }
+
+        /* Feature tag */
+        .feature-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Quick action */
+        .quick-action {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .quick-action:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+        }
+
+        /* Toggle switch */
+        .toggle-track {
+            width: 44px; height: 24px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        .toggle-track.active { background: var(--accent-primary); }
+        .toggle-thumb {
+            width: 18px; height: 18px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 3px; left: 3px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .toggle-track.active .toggle-thumb { transform: translateX(20px); }
+
+        /* Glow ring */
+        .glow-ring {
+            animation: pulse-glow 3s ease-in-out infinite;
+            border-radius: 16px;
+        }
+
+        /* Responsive Mobile Sidebar */
+        @media (max-width: 768px) {
+            .sidebar-desktop { display: none; }
+            .mobile-header { display: flex !important; }
+        }
+        @media (min-width: 769px) {
+            .mobile-header { display: none !important; }
+        }
     </style>
 </head>
-<body class="bg-gray-100">
+<body>
     <div id="app-root"></div>
-    <div id="notification-container" class="fixed top-5 right-5 z-50 space-y-3"></div>
+    <div id="notification-container" class="fixed top-5 right-5 z-[200] space-y-3"></div>
     <div id="modal-container"></div>
 
     <script>
     document.addEventListener('DOMContentLoaded', () => {
         const { jsPDF } = window.jspdf;
 
-        // --- STATE MANAGEMENT ---
+        // --- STATE ---
         const API_BASE_URL = 'http://localhost:5000/api';
         const appRoot = document.getElementById('app-root');
         let cashFlowChartInstance = null;
+        let expenseChartInstance = null;
         let transactionsCache = [];
         let schemesCache = [];
         let employeesCache = [
@@ -57,52 +464,53 @@
             { id: 2, name: 'Priya Singh', salary: 50000 },
         ];
         let currentLanguage = 'en';
-        
-        // --- TRANSLATIONS (EXPANDED) ---
-        const translations = {
+        let invoiceCounter = 1001;
+
+        // --- TRANSLATIONS ---
+        const T = {
             en: {
-                dashboard: "Dashboard",
-                digitalKhata: "Digital Khata",
-                payrollPrep: "Payroll Prep",
-                loanAdvisor: "AI Loan Advisor",
-                schemeFinder: "AI Scheme Finder",
-                logout: "Logout",
-                todaysIncome: "Today's Income",
-                todaysExpenses: "Today's Expenses",
-                monthToDateBalance: "Month-to-Date Balance",
-                addEntry: "Add Entry",
-                generateReport: "Generate Report",
-                downloadExcel: "Download as Excel",
-                manageEmployees: "Manage Employees",
-                selectAll: "Select All"
+                dashboard: "Dashboard", digitalKhata: "Digital Khata", payrollPrep: "Payroll Prep",
+                loanAdvisor: "AI Loan Advisor", schemeFinder: "AI Scheme Finder", invoiceGen: "Invoice Generator",
+                gstCalc: "GST Calculator", logout: "Logout", todaysIncome: "Today's Income",
+                todaysExpenses: "Today's Expenses", monthBalance: "Month Balance", totalEntries: "Total Entries",
+                addEntry: "Add Entry", generateReport: "Generate Report", downloadExcel: "Download Excel",
+                manageEmployees: "Manage Employees", selectAll: "Select All", profile: "Profile & Settings",
+                quickActions: "Quick Actions", recentActivity: "Recent Activity", cashFlow: "Cash Flow Trend",
+                expenseBreakdown: "Expense Breakdown", businessHealth: "Business Health Score",
             },
             hi: {
-                dashboard: "डैशबोर्ड",
-                digitalKhata: "डिजिटल खाता",
-                payrollPrep: "पेरोल तैयारी",
-                loanAdvisor: "एआई ऋण सलाहकार",
-                schemeFinder: "एआई योजना खोजक",
-                logout: "लॉग आउट",
-                todaysIncome: "आज की आमदनी",
-                todaysExpenses: "आज के खर्चे",
-                monthToDateBalance: "मासिक शेष",
-                addEntry: "एंट्री जोड़ें",
-                generateReport: "रिपोर्ट बनाएं",
-                downloadExcel: "एक्सेल डाउनलोड करें",
-                manageEmployees: "कर्मचारी प्रबंधित करें",
-                selectAll: "सभी का चयन करे"
+                dashboard: "डैशबोर्ड", digitalKhata: "डिजिटल खाता", payrollPrep: "पेरोल तैयारी",
+                loanAdvisor: "एआई ऋण सलाहकार", schemeFinder: "एआई योजना खोजक", invoiceGen: "बिल जनरेटर",
+                gstCalc: "जीएसटी कैलकुलेटर", logout: "लॉग आउट", todaysIncome: "आज की आमदनी",
+                todaysExpenses: "आज के खर्चे", monthBalance: "मासिक शेष", totalEntries: "कुल एंट्री",
+                addEntry: "एंट्री जोड़ें", generateReport: "रिपोर्ट बनाएं", downloadExcel: "एक्सेल डाउनलोड",
+                manageEmployees: "कर्मचारी प्रबंधित करें", selectAll: "सभी का चयन करें", profile: "प्रोफ़ाइल",
+                quickActions: "त्वरित कार्य", recentActivity: "हालिया गतिविधि", cashFlow: "नकदी प्रवाह",
+                expenseBreakdown: "खर्च विवरण", businessHealth: "व्यापार स्वास्थ्य",
             }
         };
 
-        // --- ICONS ---
-        const ICONS = {
-            dashboard: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>`,
-            khata: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10h14"></path></svg>`,
-            payroll: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>`,
-            credit: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`,
-            schemes: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>`,
-            empty: `<svg class="w-16 h-16 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>`,
-            check: `<svg class="w-5 h-5 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`
+        // --- SVG ICONS ---
+        const IC = {
+            dashboard: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3zm10-2a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1h-4a1 1 0 01-1-1v-5z"/></svg>`,
+            khata: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>`,
+            payroll: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>`,
+            credit: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>`,
+            schemes: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>`,
+            invoice: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>`,
+            gst: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>`,
+            logout: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>`,
+            plus: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>`,
+            search: `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>`,
+            delete: `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>`,
+            download: `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>`,
+            check: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>`,
+            empty: `<svg class="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--text-muted)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>`,
+            income: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12"/></svg>`,
+            expense: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 13l-5 5m0 0l-5-5m5 5V6"/></svg>`,
+            wallet: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>`,
+            list: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>`,
+            star: `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`,
         };
 
         // --- API HELPERS ---
@@ -110,21 +518,15 @@
             async request(endpoint, { body, method = 'GET' } = {}) {
                 const headers = { 'Content-Type': 'application/json' };
                 const token = localStorage.getItem('authToken');
-                if (token) {
-                    headers['Authorization'] = `Bearer ${token}`;
-                }
+                if (token) headers['Authorization'] = `Bearer ${token}`;
                 try {
                     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-                        method,
-                        headers,
+                        method, headers,
                         body: body ? JSON.stringify(body) : undefined,
                     });
-
                     if (!response.ok) {
                         let errorData;
-                        try {
-                            errorData = await response.json();
-                        } catch (e) {
+                        try { errorData = await response.json(); } catch (e) {
                             throw new Error(response.statusText || 'An unknown server error occurred.');
                         }
                         throw new Error(errorData.message || 'An error occurred');
@@ -145,209 +547,269 @@
             getComplianceReport: (data) => api.request('/data/compliance-report', { method: 'POST', body: data }),
         };
 
-        // --- UI & NOTIFICATIONS ---
+        // --- FORMAT HELPERS ---
+        const fmt = (n) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
+        const fmtFull = (n) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(n);
+        const today = () => new Date().toISOString().slice(0, 10);
+
+        // --- NOTIFICATIONS ---
         function showNotification(message, type = 'success') {
             const container = document.getElementById('notification-container');
-            const bgColor = type === 'success' ? 'bg-green-500' : 'bg-red-500';
-            const notification = document.createElement('div');
-            notification.className = `w-80 p-4 rounded-lg text-white shadow-lg transform transition-all duration-300 translate-x-full ${bgColor}`;
-            notification.textContent = message;
-            container.appendChild(notification);
-            setTimeout(() => notification.classList.remove('translate-x-full'), 10);
+            const colors = {
+                success: 'background: linear-gradient(135deg, rgba(16,185,129,0.9), rgba(5,150,105,0.9));',
+                error: 'background: linear-gradient(135deg, rgba(239,68,68,0.9), rgba(220,38,38,0.9));',
+                info: 'background: linear-gradient(135deg, rgba(99,102,241,0.9), rgba(139,92,246,0.9));'
+            };
+            const icons = {
+                success: IC.check,
+                error: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>`,
+                info: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`
+            };
+            const el = document.createElement('div');
+            el.className = 'notification w-80 p-4 rounded-xl text-white shadow-2xl flex items-center gap-3';
+            el.style.cssText = colors[type] || colors.success;
+            el.innerHTML = `<span class="flex-shrink-0">${icons[type] || icons.success}</span><span class="text-sm font-medium">${message}</span>`;
+            container.appendChild(el);
+            setTimeout(() => el.classList.add('show'), 10);
             setTimeout(() => {
-                notification.classList.add('translate-x-full');
-                setTimeout(() => notification.remove(), 300);
+                el.classList.remove('show');
+                setTimeout(() => el.remove(), 400);
             }, 4000);
         }
 
         function toggleButtonLoading(button, isLoading) {
             if (!button) return;
-            const buttonText = button.querySelector('.button-text');
+            const text = button.querySelector('.button-text');
             const spinner = button.querySelector('.spinner');
             button.disabled = isLoading;
-            if (buttonText) buttonText.classList.toggle('hidden', isLoading);
+            if (text) text.classList.toggle('hidden', isLoading);
             if (spinner) spinner.classList.toggle('hidden', !isLoading);
         }
 
         function showModal(content) {
-            const modalContainer = document.getElementById('modal-container');
-            modalContainer.innerHTML = `<div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 modal-overlay"><div class="bg-white rounded-lg shadow-xl w-full max-w-md modal-content">${content}</div></div>`;
-            modalContainer.querySelector('.modal-overlay').addEventListener('click', (e) => {
+            const mc = document.getElementById('modal-container');
+            mc.innerHTML = `<div class="modal-overlay"><div class="modal-content">${content}</div></div>`;
+            mc.querySelector('.modal-overlay').addEventListener('click', (e) => {
                 if (e.target === e.currentTarget) closeModal();
             });
         }
-
-        function closeModal() {
-            const modalContainer = document.getElementById('modal-container');
-            modalContainer.innerHTML = '';
-        }
+        function closeModal() { document.getElementById('modal-container').innerHTML = ''; }
         document.addEventListener('closeModalEvent', closeModal);
 
-        // --- TEMPLATES ---
-        const authPageTemplate = `
-            <div class="min-h-screen flex">
-                <!-- Left Pane (Branding) -->
-                <div class="hidden lg:flex w-1/2 bg-gradient-to-br from-blue-600 to-blue-800 text-white items-center justify-center p-12 relative overflow-hidden">
-                    <div class="absolute bg-blue-500 rounded-full w-96 h-96 -top-20 -left-20 opacity-20"></div>
-                    <div class="absolute bg-blue-500 rounded-full w-72 h-72 -bottom-24 -right-10 opacity-20"></div>
-                    <div class="z-10">
-                        <h1 class="text-5xl font-bold leading-tight">Business Finance, Simplified.</h1>
-                        <p class="mt-4 text-lg text-blue-200">Your Digital Munshi is here to help you manage your finances with ease.</p>
-                        <ul class="mt-10 space-y-4">
-                            <li class="flex items-center gap-3">${ICONS.check}<span>Track daily transactions</span></li>
-                            <li class="flex items-center gap-3">${ICONS.check}<span>Prepare for payroll compliance</span></li>
-                            <li class="flex items-center gap-3">${ICONS.check}<span>Build your bank-ready credit kit</span></li>
-                        </ul>
+        // ============================
+        //  AUTH PAGE
+        // ============================
+        function renderAuthPage() {
+            appRoot.innerHTML = `
+            <div class="min-h-screen flex auth-bg">
+                <div class="blob blob-1"></div>
+                <div class="blob blob-2"></div>
+                <div class="blob blob-3"></div>
+                <!-- Left Branding -->
+                <div class="hidden lg:flex w-1/2 items-center justify-center p-16 relative z-10">
+                    <div class="max-w-lg">
+                        <div class="feature-tag" style="background:rgba(99,102,241,0.15);color:#a5b4fc;margin-bottom:24px;">
+                            ${IC.star} <span>AI-Powered Finance</span>
+                        </div>
+                        <h1 class="text-5xl font-black leading-tight tracking-tight">
+                            <span class="gradient-text">MSME Sahayak</span>
+                        </h1>
+                        <p class="text-xl text-slate-300 mt-3 font-light">Your Digital Munshi</p>
+                        <p class="text-slate-400 mt-6 leading-relaxed">Simplify your business finances with AI-powered tools. Track transactions, manage payroll, check loan eligibility, and discover government schemes — all in one place.</p>
+                        <div class="mt-10 space-y-4">
+                            <div class="flex items-center gap-4 animate-slide-left stagger-1">
+                                <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(16,185,129,0.15);color:#34d399;">${IC.check}</div>
+                                <span class="text-slate-300">Smart transaction tracking with insights</span>
+                            </div>
+                            <div class="flex items-center gap-4 animate-slide-left stagger-2">
+                                <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(99,102,241,0.15);color:#a5b4fc;">${IC.check}</div>
+                                <span class="text-slate-300">Automated payroll compliance reports</span>
+                            </div>
+                            <div class="flex items-center gap-4 animate-slide-left stagger-3">
+                                <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(168,85,247,0.15);color:#c084fc;">${IC.check}</div>
+                                <span class="text-slate-300">AI-driven loan & scheme recommendations</span>
+                            </div>
+                            <div class="flex items-center gap-4 animate-slide-left stagger-4">
+                                <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(245,158,11,0.15);color:#fbbf24;">${IC.check}</div>
+                                <span class="text-slate-300">Invoice generation & GST calculator</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <!-- Right Pane (Auth Card) -->
-                <div class="w-full lg:w-1/2 flex flex-col items-center justify-center bg-gray-100 p-4">
+                <!-- Right Auth Card -->
+                <div class="w-full lg:w-1/2 flex flex-col items-center justify-center p-6 relative z-10">
                     <div class="w-full max-w-sm">
-                        <div class="auth-card">
+                        <div class="auth-card" style="height:520px;">
                             <div class="auth-card-inner">
-                                <!-- Login Form -->
-                                <div class="auth-card-front bg-white p-8 rounded-2xl shadow-xl border">
-                                    <h1 class="text-3xl font-extrabold text-center brand-gradient-text">MSME Sahayak</h1>
-                                    <h2 class="text-2xl font-bold text-gray-800 text-center mt-8">Welcome Back</h2>
-                                    <form id="login-form" class="mt-8 space-y-6">
+                                <!-- Login -->
+                                <div class="auth-card-front glass-card p-8" style="border-radius:24px;">
+                                    <div class="text-center mb-8">
+                                        <h1 class="text-3xl font-black gradient-text">MSME Sahayak</h1>
+                                        <p class="text-slate-400 mt-2 text-sm">Sign in to your account</p>
+                                    </div>
+                                    <form id="login-form" class="space-y-5">
                                         <div>
-                                            <label for="login-email" class="text-sm font-medium text-gray-700">Email Address</label>
-                                            <input id="login-email" name="email" type="email" autocomplete="email" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                            <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Email</label>
+                                            <input id="login-email" name="email" type="email" autocomplete="email" required class="input-field mt-1.5" placeholder="you@business.com">
                                         </div>
                                         <div>
-                                            <label for="login-password" class="text-sm font-medium text-gray-700">Password</label>
-                                            <input id="login-password" name="password" type="password" autocomplete="current-password" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                            <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Password</label>
+                                            <input id="login-password" name="password" type="password" autocomplete="current-password" required class="input-field mt-1.5" placeholder="••••••••">
                                         </div>
-                                        <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition">
+                                        <button type="submit" class="btn-primary w-full py-3 flex items-center justify-center gap-2 text-base">
                                             <span class="button-text">Sign In</span>
                                             <div class="spinner hidden"></div>
                                         </button>
                                     </form>
-                                    <p class="mt-6 text-center text-sm text-gray-600">
-                                        Don't have an account? <a href="#" id="show-register" class="font-medium text-blue-600 hover:text-blue-500">Sign Up</a>
+                                    <p class="mt-6 text-center text-sm text-slate-400">
+                                        Don't have an account? <a href="#" id="show-register" class="font-semibold text-indigo-400 hover:text-indigo-300 transition">Sign Up</a>
                                     </p>
                                 </div>
-                                <!-- Register Form -->
-                                <div class="auth-card-back bg-white p-8 rounded-2xl shadow-xl border">
-                                    <h1 class="text-3xl font-extrabold text-center brand-gradient-text">MSME Sahayak</h1>
-                                    <h2 class="text-2xl font-bold text-gray-800 text-center mt-8">Get Started</h2>
-                                    <form id="register-form" class="mt-8 space-y-6">
+                                <!-- Register -->
+                                <div class="auth-card-back glass-card p-8" style="border-radius:24px;">
+                                    <div class="text-center mb-8">
+                                        <h1 class="text-3xl font-black gradient-text">MSME Sahayak</h1>
+                                        <p class="text-slate-400 mt-2 text-sm">Create your free account</p>
+                                    </div>
+                                    <form id="register-form" class="space-y-5">
                                         <div>
-                                            <label for="register-email" class="text-sm font-medium text-gray-700">Email Address</label>
-                                            <input id="register-email" name="email" type="email" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                            <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Email</label>
+                                            <input id="register-email" name="email" type="email" required class="input-field mt-1.5" placeholder="you@business.com">
                                         </div>
                                         <div>
-                                            <label for="register-password" class="text-sm font-medium text-gray-700">Password</label>
-                                            <input id="register-password" name="password" type="password" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                            <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Password</label>
+                                            <input id="register-password" name="password" type="password" required class="input-field mt-1.5" placeholder="Min 6 characters">
                                         </div>
-                                        <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition">
-                                            <span class="button-text">Sign Up</span>
+                                        <button type="submit" class="btn-primary w-full py-3 flex items-center justify-center gap-2 text-base">
+                                            <span class="button-text">Create Account</span>
                                             <div class="spinner hidden"></div>
                                         </button>
                                     </form>
-                                    <p class="mt-6 text-center text-sm text-gray-600">
-                                        Already have an account? <a href="#" id="show-login" class="font-medium text-blue-600 hover:text-blue-500">Sign In</a>
+                                    <p class="mt-6 text-center text-sm text-slate-400">
+                                        Already have an account? <a href="#" id="show-login" class="font-semibold text-indigo-400 hover:text-indigo-300 transition">Sign In</a>
                                     </p>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        `;
+            </div>`;
 
-        const mainAppTemplate = `
-            <div class="flex h-screen bg-gray-100">
-                <!-- Sidebar -->
-                <aside class="w-64 bg-white shadow-md flex-shrink-0 flex flex-col">
-                    <div class="p-6">
-                        <h1 class="text-3xl font-extrabold brand-gradient-text">MSME Sahayak</h1>
-                    </div>
-                    <nav class="mt-6 flex-grow">
-                        <a href="#dashboard" class="nav-link flex items-center gap-4 px-6 py-3 text-gray-600 hover:bg-gray-100 transition">${ICONS.dashboard} <span data-translate="dashboard">Dashboard</span></a>
-                        <a href="#khata" class="nav-link flex items-center gap-4 px-6 py-3 text-gray-600 hover:bg-gray-100 transition">${ICONS.khata} <span data-translate="digitalKhata">Digital Khata</span></a>
-                        <a href="#payroll" class="nav-link flex items-center gap-4 px-6 py-3 text-gray-600 hover:bg-gray-100 transition">${ICONS.payroll} <span data-translate="payrollPrep">Payroll Prep</span></a>
-                        <a href="#credit-kit" class="nav-link flex items-center gap-4 px-6 py-3 text-gray-600 hover:bg-gray-100 transition">${ICONS.credit} <span data-translate="loanAdvisor">AI Loan Advisor</span></a>
-                        <a href="#schemes" class="nav-link flex items-center gap-4 px-6 py-3 text-gray-600 hover:bg-gray-100 transition">${ICONS.schemes} <span data-translate="schemeFinder">AI Scheme Finder</span></a>
-                    </nav>
-                    <div class="p-6">
-                         <button id="logout-button" class="w-full text-left flex items-center gap-4 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg transition"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg><span data-translate="logout">Logout</span></button>
-                    </div>
-                </aside>
-
-                <!-- Main Content -->
-                <main class="flex-1 flex flex-col">
-                    <header class="bg-white shadow-sm p-4 flex justify-between items-center flex-shrink-0 z-10">
-                        <div class="font-semibold text-gray-700" id="user-email"></div>
-                        <div class="flex items-center gap-4">
-                            <span>EN</span>
-                            <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" id="language-toggle" class="sr-only peer">
-                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                            </label>
-                            <span>हि</span>
-                        </div>
-                    </header>
-                    <div id="main-content" class="flex-1 overflow-y-auto p-8"></div>
-                </main>
-            </div>
-        `;
-
-        // --- RENDER & LOGIC FUNCTIONS ---
-        function renderAuthPage() {
-            appRoot.innerHTML = authPageTemplate;
             const authCard = document.querySelector('.auth-card');
             document.getElementById('show-register').addEventListener('click', (e) => { e.preventDefault(); authCard.classList.add('is-flipped'); });
             document.getElementById('show-login').addEventListener('click', (e) => { e.preventDefault(); authCard.classList.remove('is-flipped'); });
 
-            const loginForm = document.getElementById('login-form');
-            loginForm.addEventListener('submit', async (e) => {
+            document.getElementById('login-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
-                toggleButtonLoading(loginForm.querySelector('button'), true);
+                const form = e.target;
+                toggleButtonLoading(form.querySelector('button'), true);
                 try {
-                    const data = await api.login(loginForm.email.value, loginForm.password.value);
+                    const data = await api.login(form.email.value, form.password.value);
                     localStorage.setItem('authToken', data.token);
                     localStorage.setItem('userEmail', data.email);
-                    showNotification('Login successful!');
+                    showNotification('Welcome back! 🎉');
                     renderMainApp();
                 } catch (error) {
                     showNotification(error.message, 'error');
                 } finally {
-                    toggleButtonLoading(loginForm.querySelector('button'), false);
+                    toggleButtonLoading(form.querySelector('button'), false);
                 }
             });
 
-            const registerForm = document.getElementById('register-form');
-            registerForm.addEventListener('submit', async (e) => {
+            document.getElementById('register-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
-                toggleButtonLoading(registerForm.querySelector('button'), true);
+                const form = e.target;
+                toggleButtonLoading(form.querySelector('button'), true);
                 try {
-                    await api.register(registerForm.email.value, registerForm.password.value);
-                    showNotification('Registration successful! Please log in.');
-                    registerForm.reset();
+                    await api.register(form.email.value, form.password.value);
+                    showNotification('Account created! Please sign in.');
+                    form.reset();
                     authCard.classList.remove('is-flipped');
                 } catch (error) {
                     showNotification(error.message, 'error');
                 } finally {
-                    toggleButtonLoading(registerForm.querySelector('button'), false);
+                    toggleButtonLoading(form.querySelector('button'), false);
                 }
             });
         }
 
+        // ============================
+        //  MAIN APP SHELL
+        // ============================
         async function renderMainApp() {
-            appRoot.innerHTML = mainAppTemplate;
-            document.getElementById('user-email').textContent = localStorage.getItem('userEmail');
+            appRoot.innerHTML = `
+            <div class="flex h-screen" style="background:var(--bg-primary);">
+                <!-- Sidebar -->
+                <aside class="sidebar sidebar-desktop w-64 flex-shrink-0 flex flex-col" style="min-height:100vh;">
+                    <div class="p-6 pb-2">
+                        <h1 class="text-2xl font-black gradient-text tracking-tight">MSME Sahayak</h1>
+                        <p class="text-xs text-slate-500 mt-1 font-medium">Your Digital Munshi</p>
+                    </div>
+                    <nav class="mt-4 flex-grow px-2 space-y-0.5">
+                        <a href="#dashboard" class="nav-link">${IC.dashboard} <span data-translate="dashboard">Dashboard</span></a>
+                        <a href="#khata" class="nav-link">${IC.khata} <span data-translate="digitalKhata">Digital Khata</span></a>
+                        <a href="#payroll" class="nav-link">${IC.payroll} <span data-translate="payrollPrep">Payroll Prep</span></a>
+                        <a href="#credit-kit" class="nav-link">${IC.credit} <span data-translate="loanAdvisor">AI Loan Advisor</span></a>
+                        <a href="#schemes" class="nav-link">${IC.schemes} <span data-translate="schemeFinder">AI Scheme Finder</span></a>
+                        <a href="#invoice" class="nav-link">${IC.invoice} <span data-translate="invoiceGen">Invoice Generator</span></a>
+                        <a href="#gst" class="nav-link">${IC.gst} <span data-translate="gstCalc">GST Calculator</span></a>
+                    </nav>
+                    <div class="p-4 mx-3 mb-3 rounded-xl" style="background:rgba(255,255,255,0.03);border:1px solid var(--border-glass);">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold" style="background:linear-gradient(135deg,#6366f1,#a855f7);color:white;" id="user-avatar">U</div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-semibold text-slate-200 truncate" id="sidebar-email">User</p>
+                                <p class="text-xs text-slate-500">MSME Account</p>
+                            </div>
+                        </div>
+                        <button id="logout-button" class="w-full mt-3 flex items-center justify-center gap-2 py-2 rounded-lg text-sm text-slate-400 hover:text-red-400 transition" style="background:rgba(255,255,255,0.03);">
+                            ${IC.logout} <span data-translate="logout">Logout</span>
+                        </button>
+                    </div>
+                </aside>
+
+                <!-- Main Content -->
+                <main class="flex-1 flex flex-col overflow-hidden">
+                    <!-- Top Bar -->
+                    <header class="flex items-center justify-between px-8 py-4 flex-shrink-0" style="border-bottom:1px solid var(--border-glass);">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-100" id="page-title">Dashboard</h2>
+                            <p class="text-xs text-slate-500 mt-0.5" id="page-subtitle">Overview of your business</p>
+                        </div>
+                        <div class="flex items-center gap-5">
+                            <div class="flex items-center gap-2.5">
+                                <span class="text-xs font-semibold text-slate-400">EN</span>
+                                <div class="toggle-track" id="language-toggle">
+                                    <div class="toggle-thumb"></div>
+                                </div>
+                                <span class="text-xs font-semibold text-slate-400">हि</span>
+                            </div>
+                        </div>
+                    </header>
+                    <div id="main-content" class="flex-1 overflow-y-auto p-8"></div>
+                </main>
+            </div>`;
+
+            const email = localStorage.getItem('userEmail') || 'User';
+            document.getElementById('sidebar-email').textContent = email;
+            document.getElementById('user-avatar').textContent = email.charAt(0).toUpperCase();
+
             document.getElementById('logout-button').addEventListener('click', () => {
                 localStorage.clear();
-                transactionsCache = []; schemesCache = []; employeesCache = [];
-                if(cashFlowChartInstance) cashFlowChartInstance.destroy();
-                showNotification('You have been logged out.');
+                transactionsCache = []; schemesCache = [];
+                if (cashFlowChartInstance) { cashFlowChartInstance.destroy(); cashFlowChartInstance = null; }
+                if (expenseChartInstance) { expenseChartInstance.destroy(); expenseChartInstance = null; }
+                showNotification('Logged out successfully.');
                 renderAuthPage();
             });
-            document.getElementById('language-toggle').addEventListener('change', (e) => {
-                currentLanguage = e.target.checked ? 'hi' : 'en';
+
+            const langToggle = document.getElementById('language-toggle');
+            langToggle.addEventListener('click', () => {
+                langToggle.classList.toggle('active');
+                currentLanguage = langToggle.classList.contains('active') ? 'hi' : 'en';
                 updateTranslations();
             });
+
             window.addEventListener('hashchange', router);
             router();
             updateTranslations();
@@ -356,12 +818,28 @@
         function router() {
             const path = window.location.hash || '#dashboard';
             document.querySelectorAll('.nav-link').forEach(link => link.classList.toggle('active', link.getAttribute('href') === path));
+            const titles = {
+                '#dashboard': ['Dashboard', 'Overview of your business'],
+                '#khata': ['Digital Khata', 'Track all your transactions'],
+                '#payroll': ['Payroll Prep', 'Employee compliance & reports'],
+                '#credit-kit': ['AI Loan Advisor', 'Check your loan eligibility'],
+                '#schemes': ['AI Scheme Finder', 'Discover government schemes'],
+                '#invoice': ['Invoice Generator', 'Create professional invoices'],
+                '#gst': ['GST Calculator', 'Calculate goods & service tax'],
+            };
+            const [title, sub] = titles[path] || titles['#dashboard'];
+            const ptEl = document.getElementById('page-title');
+            const psEl = document.getElementById('page-subtitle');
+            if (ptEl) ptEl.textContent = title;
+            if (psEl) psEl.textContent = sub;
             const routes = {
                 '#dashboard': renderDashboardPage,
                 '#khata': renderDigitalKhataPage,
                 '#payroll': renderPayrollPage,
-                '#credit-kit': renderAILoanEligibilityPage,
-                '#schemes': renderAISchemeFinderPage,
+                '#credit-kit': renderAILoanPage,
+                '#schemes': renderAISchemePage,
+                '#invoice': renderInvoicePage,
+                '#gst': renderGSTPage,
             };
             (routes[path] || routes['#dashboard'])();
             updateTranslations();
@@ -370,140 +848,268 @@
         function updateTranslations() {
             document.querySelectorAll('[data-translate]').forEach(el => {
                 const key = el.dataset.translate;
-                if (translations[currentLanguage] && translations[currentLanguage][key]) {
-                    el.textContent = translations[currentLanguage][key];
+                if (T[currentLanguage] && T[currentLanguage][key]) {
+                    el.textContent = T[currentLanguage][key];
                 }
             });
         }
-        
+
+        // ============================
+        //  DASHBOARD
+        // ============================
         async function renderDashboardPage() {
-            const mainContent = document.getElementById('main-content');
-            mainContent.innerHTML = `
-                <div class="page active">
-                    <h2 class="text-3xl font-bold text-gray-800 mb-6" data-translate="dashboard">Dashboard</h2>
-                    <div id="dashboard-cards" class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div class="bg-white p-6 rounded-xl shadow border skeleton"><div class="h-6 bg-gray-200 rounded w-3/4"></div><div class="h-10 bg-gray-200 rounded w-1/2 mt-4"></div></div>
-                        <div class="bg-white p-6 rounded-xl shadow border skeleton"><div class="h-6 bg-gray-200 rounded w-3/4"></div><div class="h-10 bg-gray-200 rounded w-1/2 mt-4"></div></div>
-                        <div class="bg-white p-6 rounded-xl shadow border skeleton"><div class="h-6 bg-gray-200 rounded w-3/4"></div><div class="h-10 bg-gray-200 rounded w-1/2 mt-4"></div></div>
+            const mc = document.getElementById('main-content');
+            mc.innerHTML = `
+            <div class="page active">
+                <!-- Stat Cards -->
+                <div id="dashboard-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                    ${[1,2,3,4].map(i => `<div class="glass-card p-5 animate-fade-in stagger-${i}"><div class="skeleton h-5 w-2/3 mb-3"></div><div class="skeleton h-8 w-1/2"></div></div>`).join('')}
+                </div>
+                <!-- Charts -->
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-6">
+                    <div class="xl:col-span-2 glass-card p-6 animate-fade-in stagger-3">
+                        <h3 class="text-base font-bold text-slate-200 mb-4" data-translate="cashFlow">Cash Flow Trend</h3>
+                        <div style="height:300px;position:relative;"><canvas id="cashFlowChart"></canvas></div>
                     </div>
-                    <div class="mt-8 bg-white p-6 rounded-xl shadow border">
-                        <h3 class="text-xl font-bold text-gray-800 mb-4">Cash Flow (Last 30 Days)</h3>
-                        <div class="relative h-96">
-                            <canvas id="cashFlowChart"></canvas>
-                        </div>
+                    <div class="glass-card p-6 animate-fade-in stagger-4">
+                        <h3 class="text-base font-bold text-slate-200 mb-4" data-translate="expenseBreakdown">Expense Breakdown</h3>
+                        <div style="height:300px;position:relative;"><canvas id="expenseChart"></canvas></div>
                     </div>
                 </div>
-            `;
+                <!-- Quick Actions + Recent Activity -->
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-5 mt-6">
+                    <div class="glass-card p-6 animate-fade-in stagger-4">
+                        <h3 class="text-base font-bold text-slate-200 mb-4" data-translate="quickActions">Quick Actions</h3>
+                        <div class="grid grid-cols-2 gap-3" id="quick-actions"></div>
+                    </div>
+                    <div class="glass-card p-6 animate-fade-in stagger-5">
+                        <h3 class="text-base font-bold text-slate-200 mb-4" data-translate="recentActivity">Recent Activity</h3>
+                        <div id="recent-activity" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>`;
+
             try {
                 if (transactionsCache.length === 0) {
                     transactionsCache = await api.getTransactions();
                 }
-                const today = new Date().toISOString().slice(0, 10);
-                const todaysIncome = transactionsCache.filter(t => t.date === today && t.type === 'income').reduce((sum, t) => sum + parseFloat(t.amount), 0);
-                const todaysExpense = transactionsCache.filter(t => t.date === today && t.type === 'expense').reduce((sum, t) => sum + parseFloat(t.amount), 0);
-                const monthBalance = transactionsCache.reduce((bal, t) => bal + (t.type === 'income' ? parseFloat(t.amount) : -parseFloat(t.amount)), 0);
+                const todayStr = today();
+                const todaysIncome = transactionsCache.filter(t => t.date === todayStr && t.type === 'income').reduce((s, t) => s + parseFloat(t.amount), 0);
+                const todaysExpense = transactionsCache.filter(t => t.date === todayStr && t.type === 'expense').reduce((s, t) => s + parseFloat(t.amount), 0);
+                const monthBalance = transactionsCache.reduce((b, t) => b + (t.type === 'income' ? parseFloat(t.amount) : -parseFloat(t.amount)), 0);
 
                 document.getElementById('dashboard-cards').innerHTML = `
-                    <div class="bg-white p-6 rounded-xl shadow-lg border transform hover:scale-105 transition-transform duration-300">
-                        <h3 class="text-lg font-semibold text-gray-600" data-translate="todaysIncome">Today's Income</h3>
-                        <p class="text-3xl font-bold text-green-600 mt-2">${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(todaysIncome)}</p>
+                    <div class="glass-card stat-card income p-5 animate-fade-in stagger-1">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider" data-translate="todaysIncome">Today's Income</p>
+                                <p class="text-2xl font-black text-emerald-400 mt-2">${fmt(todaysIncome)}</p>
+                            </div>
+                            <div class="stat-icon" style="background:rgba(16,185,129,0.12);color:#34d399;">${IC.income}</div>
+                        </div>
                     </div>
-                    <div class="bg-white p-6 rounded-xl shadow-lg border transform hover:scale-105 transition-transform duration-300">
-                        <h3 class="text-lg font-semibold text-gray-600" data-translate="todaysExpenses">Today's Expenses</h3>
-                        <p class="text-3xl font-bold text-red-600 mt-2">${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(todaysExpense)}</p>
+                    <div class="glass-card stat-card expense p-5 animate-fade-in stagger-2">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider" data-translate="todaysExpenses">Today's Expenses</p>
+                                <p class="text-2xl font-black text-red-400 mt-2">${fmt(todaysExpense)}</p>
+                            </div>
+                            <div class="stat-icon" style="background:rgba(239,68,68,0.12);color:#f87171;">${IC.expense}</div>
+                        </div>
                     </div>
-                    <div class="bg-white p-6 rounded-xl shadow-lg border transform hover:scale-105 transition-transform duration-300">
-                        <h3 class="text-lg font-semibold text-gray-600" data-translate="monthToDateBalance">Month-to-Date Balance</h3>
-                        <p class="text-3xl font-bold text-blue-800 mt-2">${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(monthBalance)}</p>
+                    <div class="glass-card stat-card balance p-5 animate-fade-in stagger-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider" data-translate="monthBalance">Month Balance</p>
+                                <p class="text-2xl font-black mt-2" style="color:${monthBalance >= 0 ? '#34d399' : '#f87171'}">${fmt(monthBalance)}</p>
+                            </div>
+                            <div class="stat-icon" style="background:rgba(99,102,241,0.12);color:#a5b4fc;">${IC.wallet}</div>
+                        </div>
                     </div>
-                `;
-                initializeChart();
+                    <div class="glass-card stat-card total p-5 animate-fade-in stagger-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider" data-translate="totalEntries">Total Entries</p>
+                                <p class="text-2xl font-black text-amber-400 mt-2">${transactionsCache.length}</p>
+                            </div>
+                            <div class="stat-icon" style="background:rgba(245,158,11,0.12);color:#fbbf24;">${IC.list}</div>
+                        </div>
+                    </div>`;
+
+                initCashFlowChart();
+                initExpenseChart();
+
+                // Quick Actions
+                document.getElementById('quick-actions').innerHTML = `
+                    <a href="#khata" class="quick-action glass-card p-4 flex items-center gap-3 cursor-pointer" style="text-decoration:none;">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(16,185,129,0.12);color:#34d399;">${IC.plus}</div>
+                        <div><p class="text-sm font-semibold text-slate-200">Add Entry</p><p class="text-xs text-slate-500">New transaction</p></div>
+                    </a>
+                    <a href="#invoice" class="quick-action glass-card p-4 flex items-center gap-3 cursor-pointer" style="text-decoration:none;">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(99,102,241,0.12);color:#a5b4fc;">${IC.invoice}</div>
+                        <div><p class="text-sm font-semibold text-slate-200">Invoice</p><p class="text-xs text-slate-500">Generate bill</p></div>
+                    </a>
+                    <a href="#credit-kit" class="quick-action glass-card p-4 flex items-center gap-3 cursor-pointer" style="text-decoration:none;">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(168,85,247,0.12);color:#c084fc;">${IC.credit}</div>
+                        <div><p class="text-sm font-semibold text-slate-200">Loan Check</p><p class="text-xs text-slate-500">AI eligibility</p></div>
+                    </a>
+                    <a href="#gst" class="quick-action glass-card p-4 flex items-center gap-3 cursor-pointer" style="text-decoration:none;">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(245,158,11,0.12);color:#fbbf24;">${IC.gst}</div>
+                        <div><p class="text-sm font-semibold text-slate-200">GST Calc</p><p class="text-xs text-slate-500">Tax calculator</p></div>
+                    </a>`;
+
+                // Recent Activity
+                const recent = transactionsCache.slice(0, 5);
+                if (recent.length === 0) {
+                    document.getElementById('recent-activity').innerHTML = `<p class="text-sm text-slate-500 text-center py-8">No recent activity</p>`;
+                } else {
+                    document.getElementById('recent-activity').innerHTML = recent.map(t => `
+                        <div class="flex items-center gap-3 p-3 rounded-xl" style="background:rgba(255,255,255,0.02);">
+                            <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background:${t.type==='income' ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)'};color:${t.type==='income' ? '#34d399' : '#f87171'};">
+                                ${t.type === 'income' ? IC.income : IC.expense}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-slate-200 truncate">${t.partyName}</p>
+                                <p class="text-xs text-slate-500">${new Date(t.date).toLocaleDateString('en-GB')}</p>
+                            </div>
+                            <span class="text-sm font-bold ${t.type==='income' ? 'text-emerald-400' : 'text-red-400'}">${t.type==='income' ? '+' : '-'}${fmt(t.amount)}</span>
+                        </div>`).join('');
+                }
             } catch (error) {
-                mainContent.innerHTML = `<p class="text-red-500">Could not load dashboard data.</p>`;
+                mc.innerHTML = `<div class="glass-card p-8 text-center"><p class="text-red-400">Could not load dashboard data.</p><p class="text-slate-500 text-sm mt-2">${error.message}</p></div>`;
             }
             updateTranslations();
         }
 
-        function initializeChart() {
-            const chartEl = document.getElementById('cashFlowChart');
-            if(!chartEl) return;
-            const ctx = chartEl.getContext('2d');
-            if (cashFlowChartInstance) {
-                cashFlowChartInstance.destroy();
-            }
+        function initCashFlowChart() {
+            const el = document.getElementById('cashFlowChart');
+            if (!el) return;
+            if (cashFlowChartInstance) cashFlowChartInstance.destroy();
+            const ctx = el.getContext('2d');
             const labels = [...Array(30)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return d.toLocaleDateString('en-CA'); }).reverse();
-            const incomeData = labels.map(label => transactionsCache.filter(t => t.date === label && t.type === 'income').reduce((sum, t) => sum + parseFloat(t.amount), 0));
-            const expenseData = labels.map(label => transactionsCache.filter(t => t.date === label && t.type === 'expense').reduce((sum, t) => sum + parseFloat(t.amount), 0));
-
+            const incData = labels.map(l => transactionsCache.filter(t => t.date === l && t.type === 'income').reduce((s, t) => s + parseFloat(t.amount), 0));
+            const expData = labels.map(l => transactionsCache.filter(t => t.date === l && t.type === 'expense').reduce((s, t) => s + parseFloat(t.amount), 0));
             cashFlowChartInstance = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels,
+                    labels: labels.map(l => { const d = new Date(l); return `${d.getDate()}/${d.getMonth()+1}`; }),
                     datasets: [
-                        { label: 'Income', data: incomeData, borderColor: 'rgb(22, 163, 74)', backgroundColor: 'rgba(22, 163, 74, 0.1)', fill: true, tension: 0.4 },
-                        { label: 'Expense', data: expenseData, borderColor: 'rgb(220, 38, 38)', backgroundColor: 'rgba(220, 38, 38, 0.1)', fill: true, tension: 0.4 }
+                        { label: 'Income', data: incData, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.08)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5 },
+                        { label: 'Expense', data: expData, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.08)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5 }
                     ]
                 },
-                options: { responsive: true, maintainAspectRatio: false }
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#94a3b8', font: { family: 'Inter', size: 12 }, usePointStyle: true, pointStyle: 'circle' } } },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 10 }, maxTicksLimit: 8 } },
+                        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 10 }, callback: v => '₹' + (v/1000) + 'k' } }
+                    }
+                }
             });
         }
-        
-        async function renderDigitalKhataPage() {
-            const mainContent = document.getElementById('main-content');
-            mainContent.innerHTML = `
-                <div class="page active">
-                    <div class="flex justify-between items-center mb-6">
-                        <h2 class="text-3xl font-bold text-gray-800" data-translate="digitalKhata">Digital Khata</h2>
-                        <button id="add-entry-btn" class="bg-blue-600 text-white font-semibold px-6 py-2 rounded-lg hover:bg-blue-700 transition" data-translate="addEntry">Add Entry</button>
-                    </div>
-                    <div class="bg-white p-6 rounded-xl shadow-lg border">
-                        <div class="flex gap-4 mb-4">
-                            <input id="search-input" type="text" class="flex-grow p-2 border rounded-lg" placeholder="Search by party name...">
-                            <select id="filter-select" class="p-2 border rounded-lg bg-white">
-                                <option value="all">All</option><option value="income">Income</option><option value="expense">Expense</option>
-                            </select>
-                        </div>
-                        <div id="transactions-list"><div class="text-center py-16 px-6 skeleton"><div class="h-10 w-10 mx-auto bg-gray-200 rounded-full"></div><div class="h-6 w-1/2 mx-auto mt-4 bg-gray-200 rounded"></div></div></div>
-                    </div>
-                </div>`;
 
-            if (transactionsCache.length === 0) {
-                transactionsCache = await api.getTransactions();
+        function initExpenseChart() {
+            const el = document.getElementById('expenseChart');
+            if (!el) return;
+            if (expenseChartInstance) expenseChartInstance.destroy();
+            const ctx = el.getContext('2d');
+            const expenses = transactionsCache.filter(t => t.type === 'expense');
+            const parties = {};
+            expenses.forEach(t => { parties[t.partyName] = (parties[t.partyName] || 0) + parseFloat(t.amount); });
+            const sorted = Object.entries(parties).sort((a,b) => b[1]-a[1]).slice(0, 5);
+            const colors = ['#6366f1','#a855f7','#ec4899','#f59e0b','#10b981'];
+            expenseChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: sorted.length ? sorted.map(e => e[0]) : ['No Data'],
+                    datasets: [{
+                        data: sorted.length ? sorted.map(e => e[1]) : [1],
+                        backgroundColor: sorted.length ? colors.slice(0, sorted.length) : ['rgba(255,255,255,0.05)'],
+                        borderWidth: 0, hoverBorderWidth: 2, hoverBorderColor: 'rgba(255,255,255,0.3)'
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '65%',
+                    plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { family: 'Inter', size: 11 }, usePointStyle: true, pointStyle: 'circle', padding: 12 } } }
+                }
+            });
+        }
+
+        // ============================
+        //  DIGITAL KHATA
+        // ============================
+        async function renderDigitalKhataPage() {
+            const mc = document.getElementById('main-content');
+            mc.innerHTML = `
+            <div class="page active">
+                <div class="flex flex-wrap gap-3 items-center justify-between mb-6">
+                    <div class="flex items-center gap-3 flex-1 min-w-0" style="max-width:400px;">
+                        <div class="flex-1 relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">${IC.search}</span>
+                            <input id="search-input" type="text" class="input-field pl-9" placeholder="Search transactions...">
+                        </div>
+                        <select id="filter-select" class="input-field" style="width:auto;min-width:100px;">
+                            <option value="all">All</option><option value="income">Income</option><option value="expense">Expense</option>
+                        </select>
+                    </div>
+                    <button id="add-entry-btn" class="btn-primary flex items-center gap-2">
+                        ${IC.plus} <span data-translate="addEntry">Add Entry</span>
+                    </button>
+                </div>
+                <div class="glass-card overflow-hidden">
+                    <div id="transactions-list" class="p-1">
+                        <div class="p-16 text-center"><div class="skeleton h-12 w-12 mx-auto rounded-full mb-4"></div><div class="skeleton h-4 w-40 mx-auto"></div></div>
+                    </div>
+                </div>
+            </div>`;
+
+            try {
+                if (transactionsCache.length === 0) {
+                    transactionsCache = await api.getTransactions();
+                }
+                renderTransactions();
+            } catch (e) {
+                showNotification('Failed to load transactions.', 'error');
             }
-            renderTransactions();
 
             document.getElementById('search-input').addEventListener('input', renderTransactions);
             document.getElementById('filter-select').addEventListener('change', renderTransactions);
             document.getElementById('add-entry-btn').addEventListener('click', () => {
                 showModal(`
                     <form id="transaction-form" class="p-8">
-                        <h3 class="text-xl font-bold text-gray-800 mb-6">New Transaction</h3>
+                        <h3 class="text-xl font-bold text-slate-100 mb-1">New Transaction</h3>
+                        <p class="text-sm text-slate-400 mb-6">Add an income or expense entry to your khata.</p>
                         <div class="space-y-4">
-                            <div><label class="text-sm font-medium">Date</label><input type="date" name="date" required class="mt-1 w-full p-2 border rounded-lg" value="${new Date().toISOString().slice(0, 10)}"></div>
-                            <div><label class="text-sm font-medium">Party Name</label><input type="text" name="partyName" required class="mt-1 w-full p-2 border rounded-lg" placeholder="e.g., Customer A"></div>
-                            <div><label class="text-sm font-medium">Details</label><input type="text" name="details" class="mt-1 w-full p-2 border rounded-lg" placeholder="Optional notes"></div>
-                            <div><label class="text-sm font-medium">Amount (₹)</label><input type="number" step="0.01" name="amount" required class="mt-1 w-full p-2 border rounded-lg" placeholder="0.00"></div>
-                            <div><label class="text-sm font-medium">Type</label><select name="type" required class="mt-1 w-full p-2 border rounded-lg bg-white"><option value="income">Income</option><option value="expense">Expense</option></select></div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Date</label><input type="date" name="date" required class="input-field mt-1.5" value="${today()}"></div>
+                                <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Type</label><select name="type" required class="input-field mt-1.5"><option value="income">Income</option><option value="expense">Expense</option></select></div>
+                            </div>
+                            <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Party Name</label><input type="text" name="partyName" required class="input-field mt-1.5" placeholder="e.g., Customer A"></div>
+                            <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Details</label><input type="text" name="details" class="input-field mt-1.5" placeholder="Optional notes"></div>
+                            <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Amount (₹)</label><input type="number" step="0.01" name="amount" required class="input-field mt-1.5" placeholder="0.00"></div>
                         </div>
-                        <div class="mt-6 flex justify-end gap-4">
-                            <button type="button" class="px-6 py-2 rounded-lg" onclick="document.dispatchEvent(new Event('closeModalEvent'))">Cancel</button>
-                            <button type="submit" class="bg-blue-600 text-white font-semibold px-6 py-2 rounded-lg hover:bg-blue-700 transition">Save</button>
+                        <div class="mt-6 flex justify-end gap-3">
+                            <button type="button" class="btn-secondary" onclick="document.dispatchEvent(new Event('closeModalEvent'))">Cancel</button>
+                            <button type="submit" class="btn-primary flex items-center gap-2"><span class="button-text">Save Entry</span><div class="spinner hidden"></div></button>
                         </div>
                     </form>`);
-                
+
                 document.getElementById('transaction-form').addEventListener('submit', async (e) => {
                     e.preventDefault();
                     const form = e.target;
                     const data = { date: form.date.value, partyName: form.partyName.value, details: form.details.value, amount: parseFloat(form.amount.value), type: form.type.value };
+                    toggleButtonLoading(form.querySelector('button[type="submit"]'), true);
                     try {
-                        const newTransaction = await api.addTransaction(data);
-                        transactionsCache.unshift(newTransaction);
+                        const newT = await api.addTransaction(data);
+                        transactionsCache.unshift(newT);
                         renderTransactions();
-                        transactionsCache = []; // Force dashboard refresh
                         closeModal();
-                        showNotification('Transaction added successfully.');
+                        showNotification('Transaction added! ✅');
                     } catch (error) {
                         showNotification(error.message, 'error');
+                    } finally {
+                        toggleButtonLoading(form.querySelector('button[type="submit"]'), false);
                     }
                 });
             });
@@ -512,44 +1118,49 @@
 
         function renderTransactions() {
             const listEl = document.getElementById('transactions-list');
+            if (!listEl) return;
             const searchTerm = document.getElementById('search-input')?.value.toLowerCase() || '';
             const filterType = document.getElementById('filter-select')?.value || 'all';
-
             let filtered = transactionsCache;
             if (searchTerm) filtered = filtered.filter(t => t.partyName.toLowerCase().includes(searchTerm));
             if (filterType !== 'all') filtered = filtered.filter(t => t.type === filterType);
 
             if (filtered.length === 0) {
-                listEl.innerHTML = `<div class="text-center py-16 px-6">${ICONS.empty}<h3 class="mt-4 text-lg font-semibold text-gray-800">No transactions found</h3><p class="mt-1 text-gray-500">Try adjusting your search or add a new entry.</p></div>`;
+                listEl.innerHTML = `<div class="text-center py-16">${IC.empty}<h3 class="mt-4 text-base font-semibold text-slate-300">No transactions found</h3><p class="mt-1 text-sm text-slate-500">Add a new entry or adjust your search.</p></div>`;
                 return;
             }
 
             listEl.innerHTML = `
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left">
-                        <thead class="bg-gray-50"><tr><th class="p-3">Date</th><th class="p-3">Party Name</th><th class="p-3">Type</th><th class="p-3 text-right">Amount</th><th class="p-3"></th></tr></thead>
+                    <table class="data-table">
+                        <thead><tr>
+                            <th>Date</th><th>Party</th><th>Type</th><th style="text-align:right">Amount</th><th style="width:50px"></th>
+                        </tr></thead>
                         <tbody>${filtered.map(t => `
-                            <tr class="border-b hover:bg-gray-50">
-                                <td class="p-3">${new Date(t.date).toLocaleDateString('en-GB')}</td>
-                                <td class="p-3 font-medium">${t.partyName}<p class="text-xs text-gray-500">${t.details || ''}</p></td>
-                                <td class="p-3"><span class="px-2 py-1 text-xs font-semibold rounded-full ${t.type === 'income' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">${t.type}</span></td>
-                                <td class="p-3 text-right font-semibold ${t.type === 'income' ? 'text-green-700' : 'text-red-700'}">${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(t.amount)}</td>
-                                <td class="p-3 text-right"><button class="delete-btn text-gray-400 hover:text-red-600" data-id="${t.id}">✖</button></td>
+                            <tr>
+                                <td class="text-slate-300">${new Date(t.date).toLocaleDateString('en-GB')}</td>
+                                <td><span class="text-slate-200 font-medium">${t.partyName}</span>${t.details ? `<p class="text-xs text-slate-500 mt-0.5">${t.details}</p>` : ''}</td>
+                                <td><span class="badge ${t.type === 'income' ? 'badge-income' : 'badge-expense'}">${t.type}</span></td>
+                                <td style="text-align:right" class="font-semibold ${t.type === 'income' ? 'text-emerald-400' : 'text-red-400'}">${fmtFull(t.amount)}</td>
+                                <td><button class="delete-btn p-1.5 rounded-lg hover:bg-red-500/10 text-slate-500 hover:text-red-400 transition" data-id="${t.id}">${IC.delete}</button></td>
                             </tr>`).join('')}
                         </tbody>
                     </table>
                 </div>`;
-            
+
             listEl.querySelectorAll('.delete-btn').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const id = e.currentTarget.dataset.id;
                     showModal(`
                         <div class="p-8 text-center">
-                            <h3 class="text-xl font-bold text-gray-800">Are you sure?</h3>
-                            <p class="text-gray-600 mt-2">This transaction will be permanently deleted.</p>
-                            <div class="mt-6 flex justify-center gap-4">
-                                <button type="button" class="px-8 py-2 rounded-lg" onclick="document.dispatchEvent(new Event('closeModalEvent'))">Cancel</button>
-                                <button id="confirm-delete" class="bg-red-600 text-white font-semibold px-8 py-2 rounded-lg hover:bg-red-700 transition">Delete</button>
+                            <div class="w-14 h-14 mx-auto rounded-full flex items-center justify-center mb-4" style="background:rgba(239,68,68,0.12);color:#f87171;">
+                                ${IC.delete}
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-100">Delete Transaction?</h3>
+                            <p class="text-slate-400 mt-2 text-sm">This action cannot be undone.</p>
+                            <div class="mt-6 flex justify-center gap-3">
+                                <button class="btn-secondary" onclick="document.dispatchEvent(new Event('closeModalEvent'))">Cancel</button>
+                                <button id="confirm-delete" class="btn-danger">Delete</button>
                             </div>
                         </div>`);
                     document.getElementById('confirm-delete').onclick = async () => {
@@ -557,47 +1168,48 @@
                             await api.deleteTransaction(id);
                             transactionsCache = transactionsCache.filter(t => t.id != id);
                             renderTransactions();
-                            transactionsCache = []; // Force dashboard refresh
                             closeModal();
                             showNotification('Transaction deleted.');
                         } catch (error) {
-                           showNotification(error.message, 'error');
+                            showNotification(error.message, 'error');
                         }
                     };
                 });
             });
         }
-        
+
+        // ============================
+        //  PAYROLL PREP
+        // ============================
         async function renderPayrollPage() {
-            const mainContent = document.getElementById('main-content');
-            mainContent.innerHTML = `
-                <div class="page active">
-                    <h2 class="text-3xl font-bold text-gray-800 mb-6" data-translate="payrollPrep">Payroll Preparation</h2>
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                        <div class="lg:col-span-1 bg-white p-6 rounded-xl shadow-lg border">
-                            <h3 class="text-xl font-bold text-gray-800 mb-4" data-translate="manageEmployees">Manage Employees</h3>
-                            <form id="add-employee-form" class="flex gap-2 mb-4">
-                                <input type="text" name="name" class="flex-grow p-2 border rounded-lg" placeholder="Employee Name" required>
-                                <input type="number" name="salary" class="w-32 p-2 border rounded-lg" placeholder="Gross Salary" required>
-                                <button type="submit" class="bg-blue-600 text-white font-semibold px-4 rounded-lg hover:bg-blue-700 transition">+</button>
-                            </form>
-                            <div id="employee-list-container"></div>
+            const mc = document.getElementById('main-content');
+            mc.innerHTML = `
+            <div class="page active">
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                    <div class="xl:col-span-1 glass-card p-6">
+                        <h3 class="text-base font-bold text-slate-200 mb-4" data-translate="manageEmployees">Manage Employees</h3>
+                        <form id="add-employee-form" class="flex gap-2 mb-4">
+                            <input type="text" name="name" class="input-field flex-1" placeholder="Employee Name" required>
+                            <input type="number" name="salary" class="input-field" style="width:110px;" placeholder="Salary" required>
+                            <button type="submit" class="btn-primary px-3">${IC.plus}</button>
+                        </form>
+                        <div id="employee-list-container"></div>
+                    </div>
+                    <div class="xl:col-span-2 glass-card p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-base font-bold text-slate-200">Compliance Report (TN)</h3>
+                            <button id="generate-report-btn" class="btn-success flex items-center gap-2">
+                                <span class="button-text" data-translate="generateReport">Generate Report</span>
+                                <div class="spinner hidden"></div>
+                            </button>
                         </div>
-                        <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-lg border">
-                            <div class="flex justify-between items-center mb-4">
-                                <h3 class="text-xl font-bold text-gray-800">Compliance Report (TN)</h3>
-                                <button id="generate-report-btn" class="bg-green-600 text-white font-semibold px-6 py-2 rounded-lg hover:bg-green-700 transition flex items-center gap-2">
-                                    <span class="button-text" data-translate="generateReport">Generate Report</span>
-                                    <div class="spinner hidden"></div>
-                                 </button>
-                            </div>
-                            <div id="report-output" class="text-center text-gray-500 py-16">
-                                <p>Add and select employees, then click "Generate Report" to see compliance calculations.</p>
-                            </div>
+                        <div id="report-output" class="text-center py-16">
+                            <p class="text-sm text-slate-500">Add and select employees, then click "Generate Report".</p>
                         </div>
                     </div>
-                </div>`;
-            
+                </div>
+            </div>`;
+
             renderEmployeeList();
 
             document.getElementById('add-employee-form').addEventListener('submit', (e) => {
@@ -609,29 +1221,27 @@
                     employeesCache.push({ id: Date.now(), name, salary });
                     renderEmployeeList();
                     form.reset();
+                    showNotification('Employee added!');
                 } else {
-                    showNotification('Please enter a valid name and salary.', 'error');
+                    showNotification('Enter valid name and salary.', 'error');
                 }
             });
 
             document.getElementById('generate-report-btn').addEventListener('click', async (e) => {
-                const selectedCheckboxes = document.querySelectorAll('.employee-checkbox:checked');
-                if (selectedCheckboxes.length === 0) {
-                    showNotification('Please select at least one employee to generate a report.', 'error');
+                const selected = document.querySelectorAll('.employee-checkbox:checked');
+                if (selected.length === 0) {
+                    showNotification('Select at least one employee.', 'error');
                     return;
                 }
-
-                const selectedEmployeeIds = Array.from(selectedCheckboxes).map(cb => parseInt(cb.dataset.id));
-                const selectedEmployees = employeesCache.filter(emp => selectedEmployeeIds.includes(emp.id));
-                
+                const ids = Array.from(selected).map(cb => parseInt(cb.dataset.id));
+                const emps = employeesCache.filter(emp => ids.includes(emp.id));
                 const btn = e.currentTarget;
                 toggleButtonLoading(btn, true);
                 try {
-                    const reportData = await api.getComplianceReport({ employees: selectedEmployees });
+                    const reportData = await api.getComplianceReport({ employees: emps });
                     renderComplianceReport(reportData);
                 } catch (error) {
-                    document.getElementById('report-output').innerHTML = `<div class="text-center py-16 px-6"><p class="text-red-500 font-semibold">Could not generate report.</p><p class="text-gray-500 mt-2">${error.message}</p></div>`;
-                    showNotification(error.message, 'error');
+                    document.getElementById('report-output').innerHTML = `<div class="text-center py-16"><p class="text-red-400 font-semibold">Failed to generate report.</p><p class="text-slate-500 mt-2 text-sm">${error.message}</p></div>`;
                 } finally {
                     toggleButtonLoading(btn, false);
                 }
@@ -640,40 +1250,36 @@
         }
 
         function renderEmployeeList() {
-            const containerEl = document.getElementById('employee-list-container');
-            if (!containerEl) return;
-            containerEl.innerHTML = `
-                <div class="flex justify-between items-center p-2 border-b mb-2">
-                    <label class="flex items-center gap-2 font-medium">
-                        <input type="checkbox" id="select-all-employees">
+            const container = document.getElementById('employee-list-container');
+            if (!container) return;
+            container.innerHTML = `
+                <div class="flex justify-between items-center p-2 mb-2" style="border-bottom:1px solid var(--border-glass);">
+                    <label class="flex items-center gap-2 text-sm font-medium text-slate-300 cursor-pointer">
+                        <input type="checkbox" id="select-all-employees" class="w-4 h-4 rounded" style="accent-color:var(--accent-primary);">
                         <span data-translate="selectAll">Select All</span>
                     </label>
+                    <span class="text-xs text-slate-500">${employeesCache.length} employees</span>
                 </div>
-                <div id="employee-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
-            `;
-            const listEl = document.getElementById('employee-list');
-            listEl.innerHTML = employeesCache.map(emp => `
-                <div class="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
-                    <label class="flex items-center gap-3 flex-grow">
-                        <input type="checkbox" class="employee-checkbox h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" data-id="${emp.id}">
+                <div id="employee-list" class="space-y-2 max-h-72 overflow-y-auto"></div>`;
+
+            document.getElementById('employee-list').innerHTML = employeesCache.map(emp => `
+                <div class="flex items-center justify-between p-3 rounded-xl" style="background:rgba(255,255,255,0.02);">
+                    <label class="flex items-center gap-3 flex-grow cursor-pointer">
+                        <input type="checkbox" class="employee-checkbox w-4 h-4 rounded" style="accent-color:var(--accent-primary);" data-id="${emp.id}">
                         <div>
-                            <p class="font-medium">${emp.name}</p>
-                            <p class="text-sm text-gray-600">${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(emp.salary)}</p>
+                            <p class="text-sm font-medium text-slate-200">${emp.name}</p>
+                            <p class="text-xs text-slate-500">${fmt(emp.salary)}</p>
                         </div>
                     </label>
-                    <button class="remove-employee-btn text-gray-400 hover:text-red-600" data-id="${emp.id}">✖</button>
+                    <button class="remove-employee-btn p-1.5 rounded-lg hover:bg-red-500/10 text-slate-500 hover:text-red-400 transition" data-id="${emp.id}">${IC.delete}</button>
                 </div>`).join('');
 
             document.getElementById('select-all-employees').addEventListener('change', (e) => {
-                document.querySelectorAll('.employee-checkbox').forEach(checkbox => {
-                    checkbox.checked = e.target.checked;
-                });
+                document.querySelectorAll('.employee-checkbox').forEach(cb => cb.checked = e.target.checked);
             });
-
             document.querySelectorAll('.remove-employee-btn').forEach(btn => {
                 btn.addEventListener('click', (e) => {
-                    const id = parseInt(e.currentTarget.dataset.id);
-                    employeesCache = employeesCache.filter(emp => emp.id !== id);
+                    employeesCache = employeesCache.filter(emp => emp.id !== parseInt(e.currentTarget.dataset.id));
                     renderEmployeeList();
                 });
             });
@@ -681,109 +1287,100 @@
         }
 
         function renderComplianceReport(reportData) {
-            const outputEl = document.getElementById('report-output');
-            outputEl.innerHTML = `
-                <div class="flex justify-between items-center">
-                    <p class="text-sm text-gray-600">Generated report for ${reportData.length} selected employees.</p>
-                    <button id="download-excel-btn" class="bg-orange-500 text-white font-semibold px-4 py-2 rounded-lg hover:bg-orange-600 transition" data-translate="downloadExcel">Download as Excel</button>
+            const out = document.getElementById('report-output');
+            out.innerHTML = `
+                <div class="flex justify-between items-center mb-4">
+                    <p class="text-sm text-slate-400">${reportData.length} employees calculated</p>
+                    <button id="download-excel-btn" class="btn-primary flex items-center gap-2 text-sm">
+                        ${IC.download} <span data-translate="downloadExcel">Download Excel</span>
+                    </button>
                 </div>
-                <div class="overflow-x-auto mt-4">
-                    <table class="w-full text-left text-sm">
-                        <thead class="bg-gray-100">
+                <div class="overflow-x-auto">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th>Employee</th><th>Salary</th><th>EPF (E)</th><th>ESI (E)</th><th>Prof. Tax</th><th>Take Home</th><th>EPF (Er)</th><th>ESI (Er)</th>
+                        </tr></thead>
+                        <tbody>${reportData.map(r => `
                             <tr>
-                                <th class="p-2">Employee</th><th class="p-2">Salary</th><th class="p-2">EPF (Empl)</th>
-                                <th class="p-2">ESI (Empl)</th><th class="p-2">Prof. Tax</th><th class="p-2">Take Home</th>
-                                <th class="p-2">EPF (Emplr)</th><th class="p-2">ESI (Emplr)</th>
-                            </tr>
-                        </thead>
-                        <tbody>${reportData.map(row => `
-                            <tr class="border-b">
-                                <td class="p-2 font-medium">${row.name}</td>
-                                <td class="p-2">${row.salary.toFixed(2)}</td>
-                                <td class="p-2 text-red-600">${row.epf_employee.toFixed(2)}</td>
-                                <td class="p-2 text-red-600">${row.esi_employee.toFixed(2)}</td>
-                                <td class="p-2 text-red-600">${row.prof_tax.toFixed(2)}</td>
-                                <td class="p-2 font-bold text-green-700">${row.take_home.toFixed(2)}</td>
-                                <td class="p-2 text-blue-600">${row.epf_employer.toFixed(2)}</td>
-                                <td class="p-2 text-blue-600">${row.esi_employer.toFixed(2)}</td>
+                                <td class="font-medium text-slate-200">${r.name}</td>
+                                <td>${r.salary.toFixed(2)}</td>
+                                <td class="text-red-400">${r.epf_employee.toFixed(2)}</td>
+                                <td class="text-red-400">${r.esi_employee.toFixed(2)}</td>
+                                <td class="text-red-400">${r.prof_tax.toFixed(2)}</td>
+                                <td class="font-bold text-emerald-400">${r.take_home.toFixed(2)}</td>
+                                <td class="text-indigo-400">${r.epf_employer.toFixed(2)}</td>
+                                <td class="text-indigo-400">${r.esi_employer.toFixed(2)}</td>
                             </tr>`).join('')}
                         </tbody>
                     </table>
                 </div>`;
 
             document.getElementById('download-excel-btn').addEventListener('click', () => {
-                const worksheet = XLSX.utils.json_to_sheet(reportData);
-                const workbook = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(workbook, worksheet, "Compliance Report");
-                XLSX.writeFile(workbook, "Compliance_Report_TN.xlsx");
-                showNotification('Downloading Excel file...');
+                const ws = XLSX.utils.json_to_sheet(reportData);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Compliance Report");
+                XLSX.writeFile(wb, "Compliance_Report_TN.xlsx");
+                showNotification('Excel downloaded!');
             });
             updateTranslations();
         }
-        
-        async function renderAILoanEligibilityPage() {
-            const mainContent = document.getElementById('main-content');
-            mainContent.innerHTML = `
-                <div class="page active">
-                    <h2 class="text-3xl font-bold text-gray-800 mb-6" data-translate="loanAdvisor">AI Loan Eligibility Advisor</h2>
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                        <!-- Input Form -->
-                        <div class="bg-white p-8 rounded-xl shadow-lg border">
-                            <h3 class="text-xl font-bold text-gray-800">Enter Your Business Details</h3>
-                            <p class="text-gray-600 mt-2 mb-6">Provide key metrics for our AI to analyze your loan eligibility.</p>
-                            <form id="eligibility-form" class="space-y-4">
-                                <div class="grid grid-cols-2 gap-4">
-                                    <div><label class="font-medium text-sm">Annual Turnover (₹)</label><input type="number" name="turnover" required class="mt-1 w-full p-2 border rounded-lg" placeholder="e.g., 5000000"></div>
-                                    <div><label class="font-medium text-sm">Annual Net Profit (₹)</label><input type="number" name="profit" required class="mt-1 w-full p-2 border rounded-lg" placeholder="e.g., 500000"></div>
-                                    <div><label class="font-medium text-sm">Years in Business</label><input type="number" name="years" required class="mt-1 w-full p-2 border rounded-lg" placeholder="e.g., 3"></div>
-                                    <div><label class="font-medium text-sm">Desired Loan (₹)</label><input type="number" name="amount" required class="mt-1 w-full p-2 border rounded-lg" placeholder="e.g., 1000000"></div>
-                                </div>
-                                <div class="grid grid-cols-2 gap-4">
-                                    <div><label class="font-medium text-sm">Type of Business</label><select name="businessType" class="mt-1 w-full p-2 border rounded-lg bg-white"><option>Trading</option><option>Manufacturing</option><option>Service</option></select></div>
-                                    <div><label class="font-medium text-sm">Credit Score (optional)</label><input type="number" name="creditScore" class="mt-1 w-full p-2 border rounded-lg" placeholder="e.g., 750"></div>
-                                </div>
-                                <div><label class="font-medium text-sm">Collateral Available?</label><select name="collateral" class="mt-1 w-full p-2 border rounded-lg bg-white"><option>No</option><option>Yes</option></select></div>
-                                <div><label class="font-medium text-sm">Any Existing Loans?</label><select name="existingLoans" id="existing-loans-select" class="mt-1 w-full p-2 border rounded-lg bg-white"><option>No</option><option>Yes</option></select></div>
-                                
-                                <div id="existing-loan-details-container" class="hidden space-y-4 border-t pt-4 mt-4">
-                                    <h4 class="font-semibold text-gray-700">Existing Loan Details</h4>
-                                    <div class="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label class="font-medium text-sm">Type of Loan</label>
-                                            <select name="loanType" class="mt-1 w-full p-2 border rounded-lg bg-white">
-                                                <option>Business Loan</option><option>Personal Loan</option><option>Vehicle Loan</option><option>Home Loan</option><option>Other</option>
-                                            </select>
-                                        </div>
-                                        <div>
-                                            <label class="font-medium text-sm">Bank Name</label>
-                                            <input type="text" name="bankName" class="mt-1 w-full p-2 border rounded-lg" placeholder="e.g., SBI">
-                                        </div>
-                                        <div>
-                                            <label class="font-medium text-sm">Outstanding Amount (₹)</label>
-                                            <input type="number" name="outstandingAmount" class="mt-1 w-full p-2 border rounded-lg" placeholder="e.g., 200000">
-                                        </div>
-                                        <div>
-                                            <label class="font-medium text-sm">Remaining Tenure (months)</label>
-                                            <input type="number" name="remainingTenure" class="mt-1 w-full p-2 border rounded-lg" placeholder="e.g., 24">
-                                        </div>
-                                    </div>
-                                </div>
 
-                                <div><label class="font-medium text-sm">Purpose of this Loan</label><textarea name="loanPurpose" required class="mt-1 w-full p-2 border rounded-lg h-24" placeholder="e.g., To purchase new machinery and increase production capacity."></textarea></div>
-                                <button type="submit" class="w-full bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2">
-                                    <span class="button-text">Analyze with AI</span>
-                                    <div class="spinner hidden"></div>
-                                </button>
-                            </form>
+        // ============================
+        //  AI LOAN ADVISOR
+        // ============================
+        async function renderAILoanPage() {
+            const mc = document.getElementById('main-content');
+            mc.innerHTML = `
+            <div class="page active">
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <div class="glass-card p-8">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(168,85,247,0.12);color:#c084fc;">${IC.credit}</div>
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-100">Business Details</h3>
+                                <p class="text-xs text-slate-500">Enter your metrics for AI analysis</p>
+                            </div>
                         </div>
-                        <!-- AI Response Area -->
-                        <div id="ai-eligibility-response" class="bg-white p-8 rounded-xl shadow-lg border">
-                            <h3 class="text-xl font-bold text-gray-800">AI Eligibility Scorecard</h3>
-                            <div class="mt-4 text-gray-500">Your eligibility scorecard will appear here...</div>
+                        <form id="eligibility-form" class="space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Annual Turnover (₹)</label><input type="number" name="turnover" required class="input-field mt-1.5" placeholder="e.g., 5000000"></div>
+                                <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Annual Profit (₹)</label><input type="number" name="profit" required class="input-field mt-1.5" placeholder="e.g., 500000"></div>
+                                <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Years in Business</label><input type="number" name="years" required class="input-field mt-1.5" placeholder="e.g., 3"></div>
+                                <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Desired Loan (₹)</label><input type="number" name="amount" required class="input-field mt-1.5" placeholder="e.g., 1000000"></div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Business Type</label><select name="businessType" class="input-field mt-1.5"><option>Trading</option><option>Manufacturing</option><option>Service</option></select></div>
+                                <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Credit Score</label><input type="number" name="creditScore" class="input-field mt-1.5" placeholder="e.g., 750"></div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Collateral?</label><select name="collateral" class="input-field mt-1.5"><option>No</option><option>Yes</option></select></div>
+                                <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Existing Loans?</label><select name="existingLoans" id="existing-loans-select" class="input-field mt-1.5"><option>No</option><option>Yes</option></select></div>
+                            </div>
+                            <div id="existing-loan-details-container" class="hidden space-y-4 p-4 rounded-xl" style="border:1px solid var(--border-glass);background:rgba(255,255,255,0.02);">
+                                <p class="text-xs font-semibold text-slate-300">Existing Loan Details</p>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Loan Type</label><select name="loanType" class="input-field mt-1.5"><option>Business Loan</option><option>Personal Loan</option><option>Vehicle Loan</option><option>Home Loan</option><option>Other</option></select></div>
+                                    <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Bank Name</label><input type="text" name="bankName" class="input-field mt-1.5" placeholder="e.g., SBI"></div>
+                                    <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Outstanding (₹)</label><input type="number" name="outstandingAmount" class="input-field mt-1.5" placeholder="200000"></div>
+                                    <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Tenure (months)</label><input type="number" name="remainingTenure" class="input-field mt-1.5" placeholder="24"></div>
+                                </div>
+                            </div>
+                            <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Purpose of Loan</label><textarea name="loanPurpose" required class="input-field mt-1.5" placeholder="e.g., Purchase machinery to increase production capacity."></textarea></div>
+                            <button type="submit" class="btn-primary w-full py-3 flex items-center justify-center gap-2">
+                                <span class="button-text">Analyze with AI ✨</span>
+                                <div class="spinner hidden"></div>
+                            </button>
+                        </form>
+                    </div>
+                    <div id="ai-eligibility-response" class="glass-card p-8">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(99,102,241,0.12);color:#a5b4fc;">${IC.star}</div>
+                            <h3 class="text-lg font-bold text-slate-100">AI Scorecard</h3>
                         </div>
+                        <div class="text-center py-16"><p class="text-sm text-slate-500">Your eligibility scorecard will appear here...</p></div>
                     </div>
                 </div>
-            `;
+            </div>`;
 
             document.getElementById('existing-loans-select').addEventListener('change', (e) => {
                 document.getElementById('existing-loan-details-container').classList.toggle('hidden', e.target.value === 'No');
@@ -793,36 +1390,37 @@
                 e.preventDefault();
                 const form = e.currentTarget;
                 const button = form.querySelector('button[type="submit"]');
-
                 let existingLoanDetailsString = "Not Applicable";
                 if (form.existingLoans.value === 'Yes') {
                     const loanType = form.loanType.value;
                     const bankName = form.bankName.value;
                     const outstandingAmount = form.outstandingAmount.value;
                     const remainingTenure = form.remainingTenure.value;
-
                     if (!loanType || !bankName || !outstandingAmount || !remainingTenure) {
-                        showNotification('Please fill in all the details for your existing loan.', 'error');
+                        showNotification('Fill in all existing loan details.', 'error');
                         return;
                     }
-                    existingLoanDetailsString = `Loan Type: ${loanType}, Bank: ${bankName}, Outstanding Amount: ₹${outstandingAmount}, Remaining Tenure: ${remainingTenure} months.`;
+                    existingLoanDetailsString = `Loan Type: ${loanType}, Bank: ${bankName}, Outstanding: ₹${outstandingAmount}, Tenure: ${remainingTenure} months.`;
                 }
-
-                const data = { 
-                    turnover: form.turnover.value, profit: form.profit.value, years: form.years.value, amount: form.amount.value, 
-                    businessType: form.businessType.value, collateral: form.collateral.value, existingLoans: form.existingLoans.value, 
-                    existingLoanDetails: existingLoanDetailsString, creditScore: form.creditScore.value, loanPurpose: form.loanPurpose.value,
-                    language: currentLanguage
+                const data = {
+                    turnover: form.turnover.value, profit: form.profit.value, years: form.years.value,
+                    amount: form.amount.value, businessType: form.businessType.value, collateral: form.collateral.value,
+                    existingLoans: form.existingLoans.value, existingLoanDetails: existingLoanDetailsString,
+                    creditScore: form.creditScore.value, loanPurpose: form.loanPurpose.value, language: currentLanguage
                 };
-                
                 const responseArea = document.getElementById('ai-eligibility-response');
-                responseArea.innerHTML = `<div class="flex items-center justify-center h-full"><div class="spinner !w-12 !h-12 !border-4"></div></div>`;
+                responseArea.innerHTML = `<div class="flex items-center justify-center h-full py-20"><div class="spinner spinner-lg" style="border-top-color:var(--accent-primary);"></div></div>`;
                 toggleButtonLoading(button, true);
                 try {
                     const result = await api.checkEligibility(data);
-                    responseArea.innerHTML = `<h3 class="text-xl font-bold text-gray-800">AI Eligibility Scorecard</h3><div class="prose mt-4">${marked.parse(result.analysis)}</div>`;
+                    responseArea.innerHTML = `
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(16,185,129,0.12);color:#34d399;">${IC.check}</div>
+                            <h3 class="text-lg font-bold text-slate-100">AI Scorecard</h3>
+                        </div>
+                        <div class="prose">${marked.parse(result.analysis)}</div>`;
                 } catch (error) {
-                    responseArea.innerHTML = `<p class="text-red-500 font-semibold">Error:</p><p class="text-gray-600">${error.message}</p>`;
+                    responseArea.innerHTML = `<div class="text-center py-16"><p class="text-red-400 font-semibold">Error</p><p class="text-slate-500 mt-2 text-sm">${error.message}</p></div>`;
                 } finally {
                     toggleButtonLoading(button, false);
                 }
@@ -830,67 +1428,342 @@
             updateTranslations();
         }
 
-        async function renderAISchemeFinderPage() {
-            const mainContent = document.getElementById('main-content');
-            mainContent.innerHTML = `
-                <div class="page active">
-                    <h2 class="text-3xl font-bold text-gray-800 mb-6" data-translate="schemeFinder">AI Government Scheme Finder</h2>
-                     <div class="bg-white p-8 rounded-xl shadow-lg border max-w-3xl mx-auto">
-                        <h3 class="text-xl font-bold text-gray-800">Describe Your Business</h3>
-                        <p class="text-gray-600 mt-2 mb-6">Tell our AI about your business, and it will use Google Search to find relevant government schemes for you.</p>
+        // ============================
+        //  AI SCHEME FINDER
+        // ============================
+        async function renderAISchemePage() {
+            const mc = document.getElementById('main-content');
+            mc.innerHTML = `
+            <div class="page active">
+                <div class="max-w-3xl mx-auto">
+                    <div class="glass-card p-8">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(245,158,11,0.12);color:#fbbf24;">${IC.schemes}</div>
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-100">Describe Your Business</h3>
+                                <p class="text-xs text-slate-500">Our AI will find relevant government schemes for you</p>
+                            </div>
+                        </div>
                         <form id="scheme-finder-form">
-                            <textarea name="description" class="w-full p-3 border rounded-lg h-32" placeholder="e.g., I run a small textile manufacturing unit in Tiruppur, Tamil Nadu, with 15 employees and want to upgrade my machinery." required></textarea>
-                            <button type="submit" class="mt-4 w-full bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2">
-                                <span class="button-text">Find Schemes with AI</span>
+                            <textarea name="description" class="input-field" style="min-height:120px;" placeholder="e.g., I run a small textile manufacturing unit in Tiruppur, Tamil Nadu, with 15 employees and want to upgrade my machinery." required></textarea>
+                            <button type="submit" class="btn-primary w-full py-3 mt-4 flex items-center justify-center gap-2">
+                                <span class="button-text">Find Schemes with AI ✨</span>
                                 <div class="spinner hidden"></div>
                             </button>
                         </form>
                     </div>
-                    <div id="ai-schemes-response" class="mt-8 bg-white p-8 rounded-xl shadow-lg border max-w-3xl mx-auto hidden"></div>
+                    <div id="ai-schemes-response" class="glass-card p-8 mt-6 hidden"></div>
                 </div>
-            `;
+            </div>`;
 
             document.getElementById('scheme-finder-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const form = e.currentTarget;
-                const data = { 
-                    businessDescription: form.description.value,
-                    language: currentLanguage
-                };
+                const data = { businessDescription: form.description.value, language: currentLanguage };
                 const responseArea = document.getElementById('ai-schemes-response');
                 responseArea.classList.remove('hidden');
-                responseArea.innerHTML = `<div class="flex items-center justify-center h-full"><div class="spinner !w-12 !h-12 !border-4"></div></div>`;
+                responseArea.innerHTML = `<div class="flex items-center justify-center py-16"><div class="spinner spinner-lg" style="border-top-color:var(--accent-primary);"></div></div>`;
                 toggleButtonLoading(form.querySelector('button'), true);
                 try {
                     const result = await api.findSchemes(data);
-                    let sourcesHTML = result.sources.map(source => `<li><a href="${source.uri}" target="_blank" class="text-blue-600 hover:underline">${source.title}</a></li>`).join('');
+                    let sourcesHTML = '';
+                    if (result.sources && result.sources.length > 0) {
+                        sourcesHTML = `<h3 class="text-base font-bold text-slate-200 mt-6 mb-2">Sources</h3>
+                        <ul class="space-y-1">${result.sources.map(s => `<li><a href="${s.uri}" target="_blank" class="text-indigo-400 hover:text-indigo-300 text-sm transition">${s.title}</a></li>`).join('')}</ul>`;
+                    }
                     responseArea.innerHTML = `
-                        <h3 class="text-xl font-bold text-gray-800">Relevant Schemes Found</h3>
-                        <div class="prose mt-4">${marked.parse(result.schemes)}</div>
-                        <h3 class="text-lg font-bold text-gray-800 mt-6">Sources</h3>
-                        <ul class="list-disc pl-5 mt-2 space-y-1">${sourcesHTML}</ul>`;
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(16,185,129,0.12);color:#34d399;">${IC.check}</div>
+                            <h3 class="text-lg font-bold text-slate-100">Relevant Schemes</h3>
+                        </div>
+                        <div class="prose">${marked.parse(result.schemes)}</div>
+                        ${sourcesHTML}`;
                 } catch (error) {
-                    responseArea.innerHTML = `<p class="text-red-500 font-semibold">Error:</p><p class="text-gray-600">${error.message}</p>`;
+                    responseArea.innerHTML = `<div class="text-center py-8"><p class="text-red-400 font-semibold">Error</p><p class="text-slate-500 mt-2 text-sm">${error.message}</p></div>`;
                 } finally {
                     toggleButtonLoading(form.querySelector('button'), false);
                 }
             });
             updateTranslations();
         }
-        
-        // --- INITIALIZATION ---
-        function init() {
-            const token = localStorage.getItem('authToken');
-            if (token) {
-                renderMainApp();
-            } else {
-                renderAuthPage();
+
+        // ============================
+        //  INVOICE GENERATOR (NEW)
+        // ============================
+        function renderInvoicePage() {
+            const mc = document.getElementById('main-content');
+            mc.innerHTML = `
+            <div class="page active">
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <div class="glass-card p-8">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(99,102,241,0.12);color:#a5b4fc;">${IC.invoice}</div>
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-100">Create Invoice</h3>
+                                <p class="text-xs text-slate-500">Generate professional invoices instantly</p>
+                            </div>
+                        </div>
+                        <form id="invoice-form" class="space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Invoice No</label><input type="text" name="invoiceNo" class="input-field mt-1.5" value="INV-${invoiceCounter}" readonly></div>
+                                <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Date</label><input type="date" name="date" class="input-field mt-1.5" value="${today()}"></div>
+                            </div>
+                            <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Your Business Name</label><input type="text" name="businessName" required class="input-field mt-1.5" placeholder="Your Company Name"></div>
+                            <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Bill To (Customer)</label><input type="text" name="customerName" required class="input-field mt-1.5" placeholder="Customer Name"></div>
+                            <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Customer Address</label><input type="text" name="customerAddress" class="input-field mt-1.5" placeholder="Address (optional)"></div>
+                            <div>
+                                <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 block">Items</label>
+                                <div id="invoice-items" class="space-y-2"></div>
+                                <button type="button" id="add-item-btn" class="btn-secondary mt-2 text-sm flex items-center gap-1">${IC.plus} Add Item</button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">GST Rate (%)</label><select name="gstRate" class="input-field mt-1.5"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option></select></div>
+                                <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Payment Terms</label><select name="paymentTerms" class="input-field mt-1.5"><option>Due on Receipt</option><option>Net 15</option><option>Net 30</option><option>Net 60</option></select></div>
+                            </div>
+                            <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Notes</label><textarea name="notes" class="input-field mt-1.5" placeholder="Bank details, thank you note, etc."></textarea></div>
+                            <button type="submit" class="btn-primary w-full py-3 flex items-center justify-center gap-2">
+                                <span class="button-text">Generate Invoice PDF</span>
+                                <div class="spinner hidden"></div>
+                            </button>
+                        </form>
+                    </div>
+                    <div id="invoice-preview" class="glass-card p-8">
+                        <h3 class="text-lg font-bold text-slate-100 mb-4">Preview</h3>
+                        <div class="text-center py-16"><p class="text-sm text-slate-500">Fill the form and click Generate to see your invoice preview.</p></div>
+                    </div>
+                </div>
+            </div>`;
+
+            const itemsContainer = document.getElementById('invoice-items');
+            function addItemRow(desc = '', qty = '', rate = '') {
+                const row = document.createElement('div');
+                row.className = 'flex gap-2 items-center';
+                row.innerHTML = `
+                    <input type="text" placeholder="Description" class="input-field flex-1 item-desc" value="${desc}">
+                    <input type="number" placeholder="Qty" class="input-field item-qty" style="width:70px;" value="${qty}">
+                    <input type="number" placeholder="Rate" class="input-field item-rate" style="width:90px;" value="${rate}">
+                    <button type="button" class="remove-item p-1.5 rounded-lg hover:bg-red-500/10 text-slate-500 hover:text-red-400 transition">${IC.delete}</button>`;
+                row.querySelector('.remove-item').addEventListener('click', () => { row.remove(); });
+                itemsContainer.appendChild(row);
             }
+            addItemRow();
+            document.getElementById('add-item-btn').addEventListener('click', () => addItemRow());
+
+            document.getElementById('invoice-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const form = e.target;
+                const items = [];
+                itemsContainer.querySelectorAll('.flex').forEach(row => {
+                    const desc = row.querySelector('.item-desc').value;
+                    const qty = parseInt(row.querySelector('.item-qty').value) || 0;
+                    const rate = parseFloat(row.querySelector('.item-rate').value) || 0;
+                    if (desc && qty > 0 && rate > 0) items.push({ desc, qty, rate, total: qty * rate });
+                });
+                if (items.length === 0) { showNotification('Add at least one valid item.', 'error'); return; }
+
+                const gstRate = parseFloat(form.gstRate.value) / 100;
+                const subtotal = items.reduce((s, i) => s + i.total, 0);
+                const gstAmount = subtotal * gstRate;
+                const grandTotal = subtotal + gstAmount;
+
+                const invoiceData = {
+                    invoiceNo: form.invoiceNo.value, date: form.date.value,
+                    businessName: form.businessName.value, customerName: form.customerName.value,
+                    customerAddress: form.customerAddress.value, items, gstRate: form.gstRate.value,
+                    subtotal, gstAmount, grandTotal, paymentTerms: form.paymentTerms.value, notes: form.notes.value
+                };
+
+                // Show preview
+                document.getElementById('invoice-preview').innerHTML = `
+                    <div class="flex justify-between items-start mb-6">
+                        <div>
+                            <h3 class="text-xl font-black gradient-text">${invoiceData.businessName}</h3>
+                            <p class="text-xs text-slate-500 mt-1">Invoice</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-bold text-slate-200">${invoiceData.invoiceNo}</p>
+                            <p class="text-xs text-slate-500">${new Date(invoiceData.date).toLocaleDateString('en-GB')}</p>
+                        </div>
+                    </div>
+                    <div class="mb-6 p-3 rounded-xl" style="background:rgba(255,255,255,0.02);">
+                        <p class="text-xs text-slate-500 uppercase">Bill To</p>
+                        <p class="text-sm font-semibold text-slate-200 mt-1">${invoiceData.customerName}</p>
+                        ${invoiceData.customerAddress ? `<p class="text-xs text-slate-400">${invoiceData.customerAddress}</p>` : ''}
+                    </div>
+                    <table class="data-table mb-4">
+                        <thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th style="text-align:right">Amount</th></tr></thead>
+                        <tbody>${items.map(i => `<tr><td class="text-slate-200">${i.desc}</td><td>${i.qty}</td><td>${fmtFull(i.rate)}</td><td style="text-align:right" class="text-slate-200">${fmtFull(i.total)}</td></tr>`).join('')}</tbody>
+                    </table>
+                    <div class="space-y-2 text-right">
+                        <p class="text-sm text-slate-400">Subtotal: <span class="text-slate-200 font-medium">${fmtFull(subtotal)}</span></p>
+                        <p class="text-sm text-slate-400">GST (${invoiceData.gstRate}%): <span class="text-slate-200 font-medium">${fmtFull(gstAmount)}</span></p>
+                        <p class="text-lg font-black text-emerald-400 pt-2" style="border-top:1px solid var(--border-glass);">Grand Total: ${fmtFull(grandTotal)}</p>
+                    </div>
+                    <div class="mt-4 text-xs text-slate-500">
+                        <p>Payment: ${invoiceData.paymentTerms}</p>
+                        ${invoiceData.notes ? `<p class="mt-1">${invoiceData.notes}</p>` : ''}
+                    </div>
+                    <button id="download-invoice-pdf" class="btn-primary w-full mt-6 py-3 flex items-center justify-center gap-2">
+                        ${IC.download} Download PDF
+                    </button>`;
+
+                document.getElementById('download-invoice-pdf').addEventListener('click', () => {
+                    const doc = new jsPDF();
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(20);
+                    doc.text(invoiceData.businessName, 20, 25);
+                    doc.setFontSize(10);
+                    doc.setFont('helvetica', 'normal');
+                    doc.text(`Invoice: ${invoiceData.invoiceNo}`, 20, 35);
+                    doc.text(`Date: ${new Date(invoiceData.date).toLocaleDateString('en-GB')}`, 20, 42);
+                    doc.text(`Bill To: ${invoiceData.customerName}`, 20, 52);
+                    if (invoiceData.customerAddress) doc.text(invoiceData.customerAddress, 20, 58);
+                    let y = 72;
+                    doc.setFont('helvetica', 'bold');
+                    doc.text('Item', 20, y); doc.text('Qty', 100, y); doc.text('Rate', 120, y); doc.text('Amount', 160, y);
+                    doc.setFont('helvetica', 'normal');
+                    y += 8;
+                    items.forEach(i => { doc.text(i.desc, 20, y); doc.text(String(i.qty), 100, y); doc.text(String(i.rate), 120, y); doc.text(String(i.total.toFixed(2)), 160, y); y += 7; });
+                    y += 5;
+                    doc.text(`Subtotal: ${subtotal.toFixed(2)}`, 140, y); y += 7;
+                    doc.text(`GST (${invoiceData.gstRate}%): ${gstAmount.toFixed(2)}`, 140, y); y += 7;
+                    doc.setFont('helvetica', 'bold');
+                    doc.text(`Grand Total: ${grandTotal.toFixed(2)}`, 140, y); y += 12;
+                    doc.setFont('helvetica', 'normal');
+                    doc.text(`Payment: ${invoiceData.paymentTerms}`, 20, y);
+                    if (invoiceData.notes) { y += 7; doc.text(`Notes: ${invoiceData.notes}`, 20, y); }
+                    doc.save(`${invoiceData.invoiceNo}.pdf`);
+                    showNotification('Invoice PDF downloaded!');
+                    invoiceCounter++;
+                });
+            });
         }
 
+        // ============================
+        //  GST CALCULATOR (NEW)
+        // ============================
+        function renderGSTPage() {
+            const mc = document.getElementById('main-content');
+            mc.innerHTML = `
+            <div class="page active">
+                <div class="max-w-2xl mx-auto">
+                    <div class="glass-card p-8">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(245,158,11,0.12);color:#fbbf24;">${IC.gst}</div>
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-100">GST Calculator</h3>
+                                <p class="text-xs text-slate-500">Calculate GST for any amount</p>
+                            </div>
+                        </div>
+                        <div class="space-y-4">
+                            <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Amount (₹)</label><input type="number" id="gst-amount" class="input-field mt-1.5" placeholder="Enter amount" step="0.01"></div>
+                            <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">GST Rate</label>
+                                <div class="grid grid-cols-5 gap-2 mt-1.5">
+                                    <button class="gst-rate-btn btn-secondary py-2 text-sm" data-rate="5">5%</button>
+                                    <button class="gst-rate-btn btn-secondary py-2 text-sm" data-rate="12">12%</button>
+                                    <button class="gst-rate-btn btn-primary py-2 text-sm" data-rate="18">18%</button>
+                                    <button class="gst-rate-btn btn-secondary py-2 text-sm" data-rate="28">28%</button>
+                                    <input type="number" id="gst-custom-rate" class="input-field text-center text-sm" placeholder="Custom" min="0" max="100">
+                                </div>
+                            </div>
+                            <div><label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Calculation Type</label>
+                                <div class="grid grid-cols-2 gap-2 mt-1.5">
+                                    <button class="gst-type-btn btn-primary py-2 text-sm" data-type="exclusive">GST Exclusive (Add GST)</button>
+                                    <button class="gst-type-btn btn-secondary py-2 text-sm" data-type="inclusive">GST Inclusive (Extract)</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="gst-result" class="mt-6 p-6 rounded-xl hidden" style="background:rgba(255,255,255,0.02);border:1px solid var(--border-glass);"></div>
+                    </div>
+                </div>
+            </div>`;
+
+            let selectedRate = 18;
+            let calcType = 'exclusive';
+
+            function calcGST() {
+                const amount = parseFloat(document.getElementById('gst-amount').value);
+                if (!amount || amount <= 0) return;
+                const resultEl = document.getElementById('gst-result');
+                resultEl.classList.remove('hidden');
+
+                let baseAmount, gstAmount, totalAmount, cgst, sgst;
+                if (calcType === 'exclusive') {
+                    baseAmount = amount;
+                    gstAmount = amount * (selectedRate / 100);
+                    totalAmount = amount + gstAmount;
+                } else {
+                    totalAmount = amount;
+                    baseAmount = amount / (1 + selectedRate / 100);
+                    gstAmount = totalAmount - baseAmount;
+                }
+                cgst = gstAmount / 2;
+                sgst = gstAmount / 2;
+
+                resultEl.innerHTML = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 rounded-xl" style="background:rgba(255,255,255,0.03);">
+                            <p class="text-xs text-slate-500 uppercase">Base Amount</p>
+                            <p class="text-xl font-bold text-slate-100 mt-1">${fmtFull(baseAmount)}</p>
+                        </div>
+                        <div class="p-4 rounded-xl" style="background:rgba(255,255,255,0.03);">
+                            <p class="text-xs text-slate-500 uppercase">GST (${selectedRate}%)</p>
+                            <p class="text-xl font-bold text-amber-400 mt-1">${fmtFull(gstAmount)}</p>
+                        </div>
+                        <div class="p-4 rounded-xl" style="background:rgba(255,255,255,0.03);">
+                            <p class="text-xs text-slate-500 uppercase">CGST (${selectedRate/2}%)</p>
+                            <p class="text-lg font-semibold text-indigo-400 mt-1">${fmtFull(cgst)}</p>
+                        </div>
+                        <div class="p-4 rounded-xl" style="background:rgba(255,255,255,0.03);">
+                            <p class="text-xs text-slate-500 uppercase">SGST (${selectedRate/2}%)</p>
+                            <p class="text-lg font-semibold text-purple-400 mt-1">${fmtFull(sgst)}</p>
+                        </div>
+                    </div>
+                    <div class="mt-4 p-4 rounded-xl" style="background:linear-gradient(135deg,rgba(16,185,129,0.08),rgba(16,185,129,0.02));border:1px solid rgba(16,185,129,0.15);">
+                        <p class="text-xs text-emerald-400 uppercase font-semibold">Total Amount</p>
+                        <p class="text-2xl font-black text-emerald-400 mt-1">${fmtFull(totalAmount)}</p>
+                    </div>`;
+            }
+
+            document.getElementById('gst-amount').addEventListener('input', calcGST);
+
+            document.querySelectorAll('.gst-rate-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.gst-rate-btn').forEach(b => { b.className = 'gst-rate-btn btn-secondary py-2 text-sm'; });
+                    btn.className = 'gst-rate-btn btn-primary py-2 text-sm';
+                    selectedRate = parseInt(btn.dataset.rate);
+                    document.getElementById('gst-custom-rate').value = '';
+                    calcGST();
+                });
+            });
+            document.getElementById('gst-custom-rate').addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                if (val >= 0) {
+                    document.querySelectorAll('.gst-rate-btn').forEach(b => { b.className = 'gst-rate-btn btn-secondary py-2 text-sm'; });
+                    selectedRate = val;
+                    calcGST();
+                }
+            });
+            document.querySelectorAll('.gst-type-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.gst-type-btn').forEach(b => { b.className = 'gst-type-btn btn-secondary py-2 text-sm'; });
+                    btn.className = 'gst-type-btn btn-primary py-2 text-sm';
+                    calcType = btn.dataset.type;
+                    calcGST();
+                });
+            });
+        }
+
+        // ============================
+        //  INIT
+        // ============================
+        function init() {
+            const token = localStorage.getItem('authToken');
+            if (token) renderMainApp();
+            else renderAuthPage();
+        }
         init();
     });
     </script>
 </body>
 </html>
-

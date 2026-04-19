@@ -3,8 +3,6 @@ const dotenv = require('dotenv');
 const cors = require('cors');
 const sequelize = require('./config/database');
 const path = require('path');
-console.log("🔥 NEW SERVER VERSION RUNNING — CORS MIRROR ENABLED");
-console.log("🔥🔥🔥 THIS SERVER FILE IS RUNNING 🔥🔥🔥");
 
 dotenv.config();
 
@@ -29,12 +27,11 @@ app.use('/api/auth', authRoutes);
 app.use('/api/data', dataRoutes);
 app.use('/api/ai', aiRoutes);
 
-if (process.env.NODE_ENV === 'production') {
-    app.use(express.static(path.join(__dirname, '../client')));
-    app.get('*', (req, res) => {
-        res.sendFile(path.resolve(__dirname, '../client', 'index.html'));
-    });
-}
+// Serve frontend static files
+app.use(express.static(path.join(__dirname, '../client')));
+app.get('/{*path}', (req, res) => {
+    res.sendFile(path.resolve(__dirname, '../client', 'index.html'));
+});
 
 const PORT = process.env.PORT || 5000;
 
@@ -48,7 +45,7 @@ const startServer = async () => {
 
     app.listen(PORT, () => {
         console.log(`🚀 Server running on http://localhost:${PORT}`);
-        console.log(`🛠️  CORS is currently allowing all local origins.`);
+        console.log(`🛠️  CORS is allowing all local origins.`);
     });
   } catch (error) {
     console.error('❌ Unable to connect to the database:', error);
